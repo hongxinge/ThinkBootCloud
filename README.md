@@ -99,6 +99,8 @@ think-boot-cloud/
 - MySQL 8.0+
 - Redis 6.0+
 - Nacos 2.x（可选，微服务场景需要）
+- RabbitMQ 3.12.x（可选，使用 RabbitMQ 消息队列时需要）
+- RocketMQ 5.3.4 LTS（可选，使用 RocketMQ 消息队列时推荐此稳定版本）
 
 ### 第一步：编译安装框架
 
