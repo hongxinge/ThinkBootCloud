@@ -20,6 +20,7 @@
         <module>think-boot-file</module>
         <module>think-boot-codegen</module>
         <module>think-boot-mq-rabbitmq</module>
+        <module>think-boot-mq-rocketmq</module>
         <module>think-boot-gateway</module>
         <module>think-boot-nacos</module>
         <module>think-boot-mybatis</module>
@@ -46,6 +47,7 @@
         <lombok.version>1.18.30</lombok.version>
         <knife4j.version>4.4.0</knife4j.version>
         <mapstruct.version>1.5.5.Final</mapstruct.version>
+        <rocketmq-spring-boot.version>2.3.1</rocketmq-spring-boot.version>
         
         <maven-compiler-plugin.version>3.11.0</maven-compiler-plugin.version>
         <maven-surefire-plugin.version>3.2.5</maven-surefire-plugin.version>
@@ -117,6 +119,11 @@
             <dependency>
                 <groupId>com.thinkboot</groupId>
                 <artifactId>think-boot-mq-rabbitmq</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.thinkboot</groupId>
+                <artifactId>think-boot-mq-rocketmq</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
@@ -209,6 +216,12 @@
                 <groupId>org.mapstruct</groupId>
                 <artifactId>mapstruct-processor</artifactId>
                 <version>${mapstruct.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>org.apache.rocketmq</groupId>
+                <artifactId>rocketmq-spring-boot-starter</artifactId>
+                <version>${rocketmq-spring-boot.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

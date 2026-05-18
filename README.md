@@ -2,7 +2,7 @@
 
 > 🚀 轻量级微服务开发框架，专为C端客户端场景设计
 
-**技术栈**: Spring Boot 3.2.5 | Spring Cloud 2023.0.1 | Spring Cloud Alibaba 2023.0.1.0 | Java 17 | RabbitMQ
+**技术栈**: Spring Boot 3.2.5 | Spring Cloud 2023.0.1 | Spring Cloud Alibaba 2023.0.1.0 | Java 17 | RabbitMQ | RocketMQ
 
 **开源协议**: [MIT](LICENSE) | 完全免费 | 可自由商用
 
@@ -35,6 +35,7 @@ ThinkBootCloud 是一款基于 Spring Cloud Alibaba + Spring Boot 3 的轻量级
 | MyBatis-Plus | 3.5.6 | ORM框架 |
 | Redis (Redisson) | 3.27.2 | 缓存 + 分布式锁 |
 | RabbitMQ | 3.12.x | 消息队列 |
+| RocketMQ | 5.3.x | 消息队列 |
 | JWT (JJWT) | 0.12.5 | Token认证 |
 | OpenFeign | 4.1.x | 服务间通信 |
 | Sentinel | 2023.0.1.0 | 限流熔断 |
@@ -60,6 +61,7 @@ think-boot-cloud/
 ├── think-boot-file/                           # 文件上传模块
 ├── think-boot-codegen/                        # 代码生成器模块
 ├── think-boot-mq-rabbitmq/                    # RabbitMQ消息队列模块
+├── think-boot-mq-rocketmq/                    # RocketMQ消息队列模块
 ├── think-boot-gateway/                        # API网关模块
 ├── think-boot-nacos/                          # Nacos注册配置模块
 ├── think-boot-mybatis/                        # MyBatis-Plus集成模块
@@ -83,6 +85,7 @@ think-boot-cloud/
 | **think-boot-file** | 文件上传模块 | 本地存储、阿里云OSS、文件上传下载 |
 | **think-boot-codegen** | 代码生成器模块 | 基于数据库表自动生成CRUD代码 |
 | **think-boot-mq-rabbitmq** | 消息队列模块 | RabbitMQ集成、消息发送消费、延迟消息 |
+| **think-boot-mq-rocketmq** | 消息队列模块 | RocketMQ集成、普通/顺序/延迟/事务消息 |
 | **think-boot-example** | 示例模块 | 完整演示框架用法 |
 
 ---
@@ -178,6 +181,12 @@ mvn clean install -DskipTests
     <dependency>
         <groupId>com.thinkboot</groupId>
         <artifactId>think-boot-mq-rabbitmq</artifactId>
+    </dependency>
+
+    <!-- 按需引入：RocketMQ消息队列 -->
+    <dependency>
+        <groupId>com.thinkboot</groupId>
+        <artifactId>think-boot-mq-rocketmq</artifactId>
     </dependency>
 </dependencies>
 ```
@@ -931,6 +940,211 @@ public class OrderMessageConsumer {
 3. 启用功能 → thinkboot.mq.rabbitmq.enable: true
 4. 发送消息 → @Autowired + messageSender.send()
 5. 消费消息 → @RabbitListener + 处理方法
+```
+
+**总结：开发者只需关注第 4 步和第 5 步的业务逻辑，其他全部自动配置！**
+
+### RocketMQ 消息队列
+
+框架集成了 RocketMQ 消息队列，**自动配置，开箱即用**。支持普通消息、顺序消息、延迟消息、事务消息等多种消息类型。
+
+#### 1. 引入依赖
+
+在你的项目中添加 RocketMQ 模块依赖：
+
+```xml
+<dependency>
+    <groupId>com.thinkboot</groupId>
+    <artifactId>think-boot-mq-rocketmq</artifactId>
+</dependency>
+```
+
+#### 2. 配置 application.yml
+
+```yaml
+# RocketMQ 连接配置（使用原生配置）
+rocketmq:
+  name-server: 127.0.0.1:9876    # NameServer 地址
+  producer:
+    group: your-producer-group   # 生产者组名称
+
+thinkboot:
+  mq:
+    rocketmq:
+      enable: true                                    # 启用 RocketMQ
+      producer-group: your-producer-group             # 生产者组名称
+      send-message-timeout: 3000                      # 发送超时（毫秒）
+      retry-times-when-send-failed: 2                 # 同步发送失败重试次数
+      max-message-size: 4194304                       # 最大消息大小（字节，默认4MB）
+      # 延迟消息配置（框架增强）
+      delay-message:
+        enabled: true
+        default-delay-level: 3                        # 默认延迟级别（1-18，对应不同延迟时间）
+```
+
+#### 3. 自动配置说明
+
+**框架自动完成以下配置，开发者无需关心**：
+
+- ✅ 自动配置 RocketMQTemplate
+- ✅ 自动配置生产者（Producer）
+- ✅ 自动配置 JSON 序列化器
+- ✅ 自动注册消费者监听器
+
+**开发者只需要做两件事**：
+1. 注入 `RocketMessageSender` 发送消息
+2. 使用 `@RocketMQMessageListener` 消费消息
+
+#### 4. 发送消息（生产者）
+
+注入 `RocketMessageSender` 即可发送消息，**消息对象会自动序列化为 JSON**：
+
+```java
+import com.thinkboot.mq.rocketmq.core.RocketMessageSender;
+import org.springframework.stereotype.Service;
+
+@Service
+public class OrderService {
+    
+    private final RocketMessageSender sender;
+    
+    public OrderService(RocketMessageSender sender) {
+        this.sender = sender;
+    }
+    
+    // 发送普通消息
+    public void createOrder(Order order) {
+        saveOrder(order);
+        sender.send("order-topic", order);
+    }
+    
+    // 发送带 Tag 的消息
+    public void sendWithTag(Order order) {
+        sender.send("order-topic", order, "TagA");
+    }
+    
+    // 发送顺序消息（保证同一订单的消息顺序消费）
+    public void sendOrderly(Order order) {
+        sender.sendOrderly("order-topic", order, String.valueOf(order.getId()));
+    }
+    
+    // 发送延迟消息（延迟级别 1-18，对应不同延迟时间）
+    // 级别3 = 10秒，级别4 = 30秒，级别5 = 1分钟，...
+    public void sendDelay(Order order) {
+        sender.sendDelay("delay-topic", order, 3);  // 10秒后消费
+    }
+    
+    // 发送异步消息
+    public void sendAsync(Order order) {
+        sender.sendAsync("async-topic", order);
+    }
+    
+    // 发送单向消息（不等待响应，适合日志收集等场景）
+    public void sendOneway(String logData) {
+        sender.sendOneway("log-topic", logData);
+    }
+}
+```
+
+#### 5. 消费消息（消费者）
+
+使用 RocketMQ 原生 `@RocketMQMessageListener` 注解，**框架自动反序列化为 Java 对象**：
+
+```java
+import lombok.extern.slf4j.Slf4j;
+import org.apache.rocketmq.spring.annotation.RocketMQMessageListener;
+import org.apache.rocketmq.spring.core.RocketMQListener;
+import org.springframework.stereotype.Component;
+
+@Slf4j
+@Component
+@RocketMQMessageListener(
+    topic = "order-topic",
+    consumerGroup = "order-consumer-group"
+)
+public class OrderMessageConsumer implements RocketMQListener<Order> {
+    
+    @Override
+    public void onMessage(Order order) {
+        log.info("收到订单消息: {}", order);
+    }
+}
+```
+
+**消费带 Tag 的消息**：
+
+```java
+@Slf4j
+@Component
+@RocketMQMessageListener(
+    topic = "order-topic",
+    consumerGroup = "order-consumer-group",
+    selectorExpression = "TagA || TagB"  // 只消费指定 Tag 的消息
+)
+public class OrderTagConsumer implements RocketMQListener<Order> {
+    
+    @Override
+    public void onMessage(Order order) {
+        log.info("收到指定 Tag 的订单消息: {}", order);
+    }
+}
+```
+
+**消费顺序消息**：
+
+```java
+@Slf4j
+@Component
+@RocketMQMessageListener(
+    topic = "order-topic",
+    consumerGroup = "order-orderly-consumer-group",
+    consumeMode = ConsumeMode.ORDERLY  // 顺序消费
+)
+public class OrderOrderlyConsumer implements RocketMQListener<Order> {
+    
+    @Override
+    public void onMessage(Order order) {
+        log.info("按顺序收到订单消息: {}", order);
+    }
+}
+```
+
+#### 6. RocketMQ 延迟级别说明
+
+RocketMQ 默认支持 18 个延迟级别（不支持自定义延迟时间）：
+
+| 级别 | 延迟时间 | 级别 | 延迟时间 |
+|------|----------|------|----------|
+| 1 | 1秒 | 10 | 6分钟 |
+| 2 | 5秒 | 11 | 7分钟 |
+| 3 | 10秒 | 12 | 8分钟 |
+| 4 | 30秒 | 13 | 9分钟 |
+| 5 | 1分钟 | 14 | 10分钟 |
+| 6 | 2分钟 | 15 | 20分钟 |
+| 7 | 3分钟 | 16 | 30分钟 |
+| 8 | 4分钟 | 17 | 1小时 |
+| 9 | 5分钟 | 18 | 2小时 |
+
+#### 7. 配置项说明
+
+| 配置项 | 默认值 | 说明 |
+|--------|--------|------|
+| `rocketmq.name-server` | 必填 | NameServer 地址 |
+| `rocketmq.producer.group` | 必填 | 生产者组名称 |
+| `thinkboot.mq.rocketmq.enable` | false | 是否启用 RocketMQ |
+| `thinkboot.mq.rocketmq.producer-group` | thinkboot_default_producer_group | 生产者组名称 |
+| `thinkboot.mq.rocketmq.send-message-timeout` | 3000 | 发送超时（毫秒） |
+| `thinkboot.mq.rocketmq.retry-times-when-send-failed` | 2 | 同步发送失败重试次数 |
+| `thinkboot.mq.rocketmq.max-message-size` | 4194304 | 最大消息大小（字节） |
+
+#### 8. 完整使用流程
+
+```
+1. 引入依赖 → think-boot-mq-rocketmq
+2. 配置连接 → rocketmq.name-server、rocketmq.producer.group
+3. 启用功能 → thinkboot.mq.rocketmq.enable: true
+4. 发送消息 → @Autowired + sender.send()
+5. 消费消息 → @RocketMQMessageListener + 实现 RocketMQListener
 ```
 
 **总结：开发者只需关注第 4 步和第 5 步的业务逻辑，其他全部自动配置！**
