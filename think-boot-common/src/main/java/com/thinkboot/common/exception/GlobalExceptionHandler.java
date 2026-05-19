@@ -83,6 +83,6 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     public R<?> handleException(Exception e) {
         log.error("Unexpected exception", e);
-        return R.error(500, "Internal server error: " + e.getMessage());
+        return R.error(500, "Internal server error");
     }
 }

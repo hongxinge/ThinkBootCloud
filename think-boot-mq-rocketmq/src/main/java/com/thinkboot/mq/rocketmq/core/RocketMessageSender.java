@@ -2,6 +2,8 @@ package com.thinkboot.mq.rocketmq.core;
 
 import com.thinkboot.mq.rocketmq.config.RocketMQProperties;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.rocketmq.client.producer.SendCallback;
+import org.apache.rocketmq.client.producer.SendResult;
 import org.apache.rocketmq.spring.core.RocketMQTemplate;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.support.MessageBuilder;
@@ -68,8 +70,17 @@ public class RocketMessageSender {
 
     public void sendAsync(String destination, Object payload) {
         log.info("RocketMQ send async message, destination: {}", destination);
-        rocketMQTemplate.asyncSend(destination, payload, null);
-        log.info("RocketMQ async message sent, destination: {}", destination);
+        rocketMQTemplate.asyncSend(destination, payload, new SendCallback() {
+            @Override
+            public void onSuccess(SendResult sendResult) {
+                log.info("RocketMQ async message sent successfully, destination: {}, msgId: {}", destination, sendResult.getMsgId());
+            }
+
+            @Override
+            public void onException(Throwable e) {
+                log.error("RocketMQ async message send failed, destination: {}, error: {}", destination, e.getMessage(), e);
+            }
+        });
     }
 
     public void sendOneway(String destination, Object payload) {
@@ -132,8 +143,9 @@ public class RocketMessageSender {
         if (tag == null || tag.isEmpty()) {
             return destination;
         }
-        if (destination.contains(":")) {
-            return destination + ":" + tag;
+        int colonIndex = destination.indexOf(':');
+        if (colonIndex > 0) {
+            return destination.substring(0, colonIndex) + ":" + tag;
         }
         return destination + ":" + tag;
     }

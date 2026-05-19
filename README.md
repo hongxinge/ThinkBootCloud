@@ -592,19 +592,17 @@ public R<User> getCurrentUser(@CurrentUserId String userId) {
 #### 认证流程
 
 ```
-客户端请求 → 网关（验证Token + 注入X-User-Id） → 服务A（信任网关） →[Feign + X-Internal-Call]→ 服务B（信任内部调用）
-               ✅ 唯一安全验证点                  ✅ 跳过验证           ✅ 跳过验证
+客户端请求 → 网关（验证Token + 注入X-User-Id） → 服务A（信任X-User-Id） →[Feign + X-Internal-Call]→ 服务B（信任内部调用）
+               ✅ 唯一安全验证点                  ✅ 直接使用              ✅ 跳过验证
 ```
 
-**智能认证判断（5种模式）**：
+**认证判断（3种模式）**：
 
-1. **免认证路径** - 配置在 `skip-paths` 中的路径
-2. **@IgnoreAuth注解** - 方法或类上标记该注解
-3. **内部调用** - 包含 `X-Internal-Call: true` 头（Feign自动添加），跳过Token验证
-4. **网关模式** - 包含 `X-User-Id` 头（网关验证后注入），直接使用
-5. **单体模式** - 直接访问微服务，必须验证Token
+1. **网关模式** - 包含 `X-User-Id` 头（网关验证后注入），直接信任，无需再次验证Token
+2. **内部调用** - 包含 `X-Internal-Call: true` 头（Feign自动添加），跳过Token验证
+3. **单体模式** - 直接访问微服务（无X-User-Id），必须验证Token
 
-> **重要**：Feign内部调用时，Token验证由网关统一处理，服务间走Nacos注册中心信任网络，不需要互相验证。
+> **设计说明**：C端API场景下，微服务部署在内网，网关是唯一公网入口。网关验证Token后注入 `X-User-Id`，微服务直接信任即可，无需额外签名验证，保持架构简单高效。
 
 ### 性能优化说明
 
@@ -612,8 +610,7 @@ public R<User> getCurrentUser(@CurrentUserId String userId) {
 
 #### 1. JWT认证优化
 
-- **网关验证 + 内部信任**：网关是唯一验证JWT的地方，微服务内部调用跳过验证，减少JWT解析开销
-- **智能判断**：优先读取 `X-User-Id` 头，避免重复解析Token
+- **网关验证 + 内部信任**：网关是唯一验证JWT的地方，微服务通过 `X-User-Id` 头直接获取用户信息，无需重复解析Token
 - **ThreadLocal清理**：`afterCompletion` 中自动清理，防止内存泄漏
 
 #### 2. 数据库连接池优化
@@ -640,7 +637,7 @@ public R<User> getCurrentUser(@CurrentUserId String userId) {
 #### 6. 响应优化
 
 - **统一响应格式**：所有接口自动返回统一格式，减少前端处理
-- **全局异常处理**：自动捕获异常并转换为友好响应
+- **全局异常处理**：自动捕获异常并转换为友好响应，生产环境隐藏异常详情
 
 ---
 

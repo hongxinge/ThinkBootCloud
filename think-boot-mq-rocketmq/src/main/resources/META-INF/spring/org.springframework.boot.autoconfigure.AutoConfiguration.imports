@@ -1,1 +1,1 @@
-com.thinkboot.mq.rocketmq.config.RocketMQConfig
+com.thinkboot.mq.rocketmq.config.RocketMQAutoConfiguration
