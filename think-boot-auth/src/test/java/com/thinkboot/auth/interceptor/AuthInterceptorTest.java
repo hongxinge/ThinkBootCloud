@@ -169,7 +169,7 @@ class AuthInterceptorTest {
 
         assertFalse(result);
         assertTrue(responseWriter.toString().contains("401"));
-        assertTrue(responseWriter.toString().contains("Missing authentication token"));
+        assertTrue(responseWriter.toString().contains("未登录或Token缺失"));
     }
 
     @Test
@@ -186,7 +186,7 @@ class AuthInterceptorTest {
 
         assertFalse(result);
         assertTrue(responseWriter.toString().contains("401"));
-        assertTrue(responseWriter.toString().contains("Invalid or expired token"));
+        assertTrue(responseWriter.toString().contains("Token无效或已过期，请重新登录"));
     }
 
     @Test

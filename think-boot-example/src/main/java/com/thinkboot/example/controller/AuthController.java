@@ -87,7 +87,8 @@ public class AuthController {
         }
 
         String userId = jwtUtils.getUserId(refreshToken);
-        Map<String, Object> claims = new HashMap<>();
+        // 继承原 Token 中的业务 claims（如 username），避免刷新后丢失
+        Map<String, Object> claims = new HashMap<>(jwtUtils.parseToken(refreshToken));
         
         String newToken = jwtUtils.generateToken(userId, claims);
         String newRefreshToken = jwtUtils.generateRefreshToken(userId, claims);

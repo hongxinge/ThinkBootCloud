@@ -784,26 +784,25 @@ RedisUtils.expire("user:1", 1, TimeUnit.HOURS);
 #### 分布式锁
 
 ```java
-// 方式1：手动加锁解锁
-RLock lock = DistributedLock.tryLock("lock:order:create", 3, 10, TimeUnit.SECONDS);
+// 方式1：手动加锁解锁（waitTime/leaseTime 单位：毫秒）
+boolean locked = DistributedLock.tryLock("lock:order:create", 3000, 10000);
 try {
-    if (lock != null) {
+    if (locked) {
         // 执行业务逻辑
     }
 } finally {
     DistributedLock.unlock("lock:order:create");
 }
 
-// 方式2：函数式API（推荐）
+// 方式2：函数式API（推荐，自动加锁/解锁）
 String result = DistributedLock.executeWithLock(
     "lock:order:create",
+    3000,   // 等待时间（毫秒）
+    10000,  // 锁持有时间（毫秒）
     () -> {
         // 执行业务逻辑
         return "success";
-    },
-    3,   // 等待时间（秒）
-    10,  // 锁持有时间（秒）
-    TimeUnit.SECONDS
+    }
 );
 ```
 
@@ -1147,6 +1146,23 @@ RocketMQ 默认支持 18 个延迟级别（不支持自定义延迟时间）：
 ```
 
 **总结：开发者只需关注第 4 步和第 5 步的业务逻辑，其他全部自动配置！**
+
+### XSS 防护（可选）
+
+框架内置 XSS 过滤器，可对**请求参数和请求头**中的 HTML 特殊字符自动转义（防存储型 XSS）。默认关闭，按需开启：
+
+```yaml
+thinkboot:
+  core:
+    xss-filter-enabled: true
+```
+
+**防护范围说明**：
+
+- ✅ 覆盖：URL 查询参数、表单参数、请求头
+- ⚠️ 不覆盖：JSON 请求体（`@RequestBody`）——JSON 中的富文本内容建议由前端渲染框架（React/Vue 默认转义）或输出编码防护
+
+> **建议**：C 端应用若存在用户输入回显场景（如评论、昵称），开启此过滤器作为纵深防御的一层；富文本内容请在业务层做白名单过滤。
 
 ### 幂等性机制
 
@@ -1533,9 +1549,12 @@ knife4j:
 thinkboot:
   # 核心配置
   core:
-    enable-cors: true
-    cors-allowed-origins: ["*"]
-    max-upload-size: 10
+    enable-cors: true                  # 是否启用 CORS 跨域
+    cors-allowed-origins: ["*"]        # 允许的跨域来源
+    max-upload-size: 10                # 最大上传大小（MB）
+    enable-trace-id: true              # 是否启用 TraceId 链路追踪
+    xss-filter-enabled: false          # 是否启用 XSS 过滤器（默认关闭，见下方说明）
+    idempotent-enabled: true           # 是否启用幂等性机制
 
   # JWT认证
   auth:

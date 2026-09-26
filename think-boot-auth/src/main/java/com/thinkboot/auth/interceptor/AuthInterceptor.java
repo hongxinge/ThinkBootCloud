@@ -68,12 +68,12 @@ public class AuthInterceptor implements HandlerInterceptor {
         String token = extractToken(request);
 
         if (token == null || token.isEmpty()) {
-            sendUnauthorizedResponse(response, "Missing authentication token");
+            sendUnauthorizedResponse(response, "未登录或Token缺失");
             return false;
         }
 
         if (!jwtUtils.validateToken(token)) {
-            sendUnauthorizedResponse(response, "Invalid or expired token");
+            sendUnauthorizedResponse(response, "Token无效或已过期，请重新登录");
             return false;
         }
 
@@ -88,6 +88,9 @@ public class AuthInterceptor implements HandlerInterceptor {
         UserContext.clear();
     }
 
+    /**
+     * 从请求头中提取 Token（仅支持 Header 传递，避免 Token 泄露到访问日志/Referer）
+     */
     private String extractToken(HttpServletRequest request) {
         String tokenHeader = jwtProperties.getTokenHeader();
         String tokenPrefix = jwtProperties.getTokenPrefix();
@@ -97,7 +100,7 @@ public class AuthInterceptor implements HandlerInterceptor {
             return authHeader.substring(tokenPrefix.length());
         }
 
-        return request.getParameter("token");
+        return null;
     }
 
     private boolean isSkipPath(String requestUri) {
@@ -112,6 +115,7 @@ public class AuthInterceptor implements HandlerInterceptor {
     private void sendUnauthorizedResponse(HttpServletResponse response, String message) throws Exception {
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
         response.setContentType("application/json;charset=UTF-8");
-        response.getWriter().write("{\"code\":401,\"message\":\"" + message + "\"}");
+        // 与统一响应 R 格式保持一致（含 timestamp 字段），message 为固定文案，无注入风险
+        response.getWriter().write("{\"code\":401,\"message\":\"" + message + "\",\"timestamp\":" + System.currentTimeMillis() + "}");
     }
 }
