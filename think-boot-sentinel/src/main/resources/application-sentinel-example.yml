@@ -1,20 +1,23 @@
+# Sentinel 配置示例（Spring Cloud Alibaba 原生配置）
+# 规则持久化请使用 SCA 原生 datasource 配置，本模块已引入 sentinel-datasource-nacos 依赖
 spring:
   cloud:
-    sentinel:
-      transport:
-        dashboard: localhost:8080
-      eager: true
+    alibaba:
+      sentinel:
+        transport:
+          dashboard: localhost:8080
+        eager: true
+        # 示例：Nacos 规则数据源（需要时取消注释并填写真实地址）
+        # datasource:
+        #   flow:
+        #     nacos:
+        #       server-addr: localhost:8848
+        #       namespace: dev
+        #       group-id: SENTINEL_GROUP
+        #       data-id: ${spring.application.name}-flow-rules
+        #       rule-type: flow
 
+# 框架增强开关：是否注册统一的 429 限流/降级响应（默认 true）
 thinkboot:
   sentinel:
     enabled: true
-    dashboard: localhost:8080
-    eager: true
-    datasource:
-      nacos:
-        enabled: true
-        server-addr: localhost:8848
-        namespace: dev
-        groupId: SENTINEL_GROUP
-        data-id: ${spring.application.name}-sentinel-rules
-        rule-type: flow

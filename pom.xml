@@ -53,6 +53,9 @@
         <maven-surefire-plugin.version>3.2.5</maven-surefire-plugin.version>
         <flatten-maven-plugin.version>1.5.0</flatten-maven-plugin.version>
         <jacoco-maven-plugin.version>0.8.11</jacoco-maven-plugin.version>
+
+        <!-- JaCoCo prepare-agent 会把 -javaagent 写入 argLine；此处兜底为空，防止未启用探针时 @{argLine} 原样传入 JVM -->
+        <argLine></argLine>
     </properties>
 
     <dependencyManagement>
@@ -269,11 +272,8 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>${maven-surefire-plugin.version}</version>
                 <configuration>
-                    <argLine>
-                        -Dnet.bytebuddy.experimental=true
-                        --add-opens java.base/java.lang=ALL-UNNAMED
-                        --add-opens java.base/java.lang.reflect=ALL-UNNAMED
-                    </argLine>
+                    <!-- @{argLine} 为延迟求值，承接 jacoco:prepare-agent 写入的覆盖率探针参数 -->
+                    <argLine>@{argLine} -Dnet.bytebuddy.experimental=true --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.lang.reflect=ALL-UNNAMED</argLine>
                 </configuration>
             </plugin>
             <plugin>

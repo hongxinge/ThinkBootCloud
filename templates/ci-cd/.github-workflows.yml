@@ -47,11 +47,14 @@ jobs:
           distribution: 'temurin'
           cache: maven
 
-      - name: Build with Maven
-        run: mvn -B clean package -DskipTests
+      - name: Build and verify (含单元测试与 JaCoCo 覆盖率)
+        run: mvn -B clean verify
 
-      - name: Run tests
-        run: mvn -B test
+      - name: Upload coverage reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-reports
+          path: '**/target/site/jacoco/**'
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4

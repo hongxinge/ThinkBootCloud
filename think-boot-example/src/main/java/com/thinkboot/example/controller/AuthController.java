@@ -82,7 +82,7 @@ public class AuthController {
     public R<LoginResponse> refreshToken(@RequestBody LoginResponse request) {
         String refreshToken = request.getRefreshToken();
         
-        if (!jwtUtils.validateToken(refreshToken)) {
+        if (!jwtUtils.validateRefreshToken(refreshToken)) {
             return R.error(401, "Invalid refresh token");
         }
 

@@ -161,4 +161,34 @@ class JwtUtilsTest {
         
         assertFalse(differentUtils.validateToken(token));
     }
+
+    @Test
+    @DisplayName("测试 access Token 会携带 type=access")
+    void testAccessTokenCarriesType() {
+        Claims claims = jwtUtils.parseToken(jwtUtils.generateToken("user123", Map.of()));
+        assertEquals("access", claims.get("type", String.class));
+    }
+
+    @Test
+    @DisplayName("测试 refresh Token 会携带 type=refresh")
+    void testRefreshTokenCarriesType() {
+        Claims claims = jwtUtils.parseToken(jwtUtils.generateRefreshToken("user123", Map.of()));
+        assertEquals("refresh", claims.get("type", String.class));
+    }
+
+    @Test
+    @DisplayName("测试 refresh Token 不能当作 access Token 使用")
+    void testRefreshTokenRejectedByValidateToken() {
+        String refreshToken = jwtUtils.generateRefreshToken("user123", Map.of());
+        assertFalse(jwtUtils.validateToken(refreshToken));
+        assertTrue(jwtUtils.validateRefreshToken(refreshToken));
+    }
+
+    @Test
+    @DisplayName("测试 access Token 不能用于刷新")
+    void testAccessTokenRejectedByValidateRefreshToken() {
+        String accessToken = jwtUtils.generateToken("user123", Map.of());
+        assertFalse(jwtUtils.validateRefreshToken(accessToken));
+        assertTrue(jwtUtils.validateToken(accessToken));
+    }
 }

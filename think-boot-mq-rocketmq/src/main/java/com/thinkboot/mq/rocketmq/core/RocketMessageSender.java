@@ -2,8 +2,7 @@ package com.thinkboot.mq.rocketmq.core;
 
 import com.thinkboot.mq.rocketmq.config.RocketMQProperties;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.rocketmq.client.producer.SendCallback;
-import org.apache.rocketmq.client.producer.SendResult;
+import org.apache.rocketmq.client.producer.TransactionSendResult;
 import org.apache.rocketmq.spring.core.RocketMQTemplate;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.support.MessageBuilder;
@@ -12,7 +11,6 @@ import org.springframework.messaging.support.MessageBuilder;
 public class RocketMessageSender {
 
     private final RocketMQTemplate rocketMQTemplate;
-
     private final RocketMQProperties properties;
 
     public RocketMessageSender(RocketMQTemplate rocketMQTemplate, RocketMQProperties properties) {
@@ -36,7 +34,7 @@ public class RocketMessageSender {
         log.info("RocketMQ send message with tag, destination: {}, tag: {}", destination, tag);
         try {
             rocketMQTemplate.convertAndSend(destWithTag, payload);
-            log.info("RocketMQ message sent successfully, destination: {}, tag: {}", destination, tag);
+            log.info("RocketMQ message sent successfully, destination: {}", destWithTag);
         } catch (Exception e) {
             log.error("RocketMQ send message failed, destination: {}, tag: {}, error: {}", destination, tag, e.getMessage(), e);
             throw e;
@@ -44,21 +42,19 @@ public class RocketMessageSender {
     }
 
     public void sendWithKey(String destination, Object payload, String keys) {
-        log.info("RocketMQ send message with keys, destination: {}, keys: {}", destination, keys);
         Message<Object> message = MessageBuilder.withPayload(payload)
                 .setHeader("KEYS", keys)
                 .build();
         try {
             rocketMQTemplate.send(destination, message);
-            log.info("RocketMQ message sent successfully with keys, destination: {}, keys: {}", destination, keys);
+            log.info("RocketMQ message sent successfully with keys, destination: {}", destination);
         } catch (Exception e) {
-            log.error("RocketMQ send message with keys failed, destination: {}, keys: {}, error: {}", destination, keys, e.getMessage(), e);
+            log.error("RocketMQ send message with keys failed, destination: {}, error: {}", destination, e.getMessage(), e);
             throw e;
         }
     }
 
     public void sendSync(String destination, Object payload, long timeout) {
-        log.info("RocketMQ send sync message, destination: {}, timeout: {}ms", destination, timeout);
         try {
             rocketMQTemplate.syncSend(destination, payload, timeout);
             log.info("RocketMQ sync message sent successfully, destination: {}", destination);
@@ -69,10 +65,9 @@ public class RocketMessageSender {
     }
 
     public void sendAsync(String destination, Object payload) {
-        log.info("RocketMQ send async message, destination: {}", destination);
-        rocketMQTemplate.asyncSend(destination, payload, new SendCallback() {
+        rocketMQTemplate.asyncSend(destination, payload, new org.apache.rocketmq.client.producer.SendCallback() {
             @Override
-            public void onSuccess(SendResult sendResult) {
+            public void onSuccess(org.apache.rocketmq.client.producer.SendResult sendResult) {
                 log.info("RocketMQ async message sent successfully, destination: {}, msgId: {}", destination, sendResult.getMsgId());
             }
 
@@ -84,21 +79,17 @@ public class RocketMessageSender {
     }
 
     public void sendOneway(String destination, Object payload) {
-        log.info("RocketMQ send oneway message, destination: {}", destination);
         rocketMQTemplate.sendOneWay(destination, payload);
         log.info("RocketMQ oneway message sent, destination: {}", destination);
     }
 
     public void sendOnewayOrderly(String destination, Object payload, String hashKey) {
-        log.info("RocketMQ send oneway orderly message, destination: {}, hashKey: {}", destination, hashKey);
         rocketMQTemplate.sendOneWayOrderly(destination, payload, hashKey);
-        log.info("RocketMQ oneway orderly message sent, destination: {}, hashKey: {}", destination, hashKey);
+        log.info("RocketMQ oneway orderly message sent, destination: {}", destination);
     }
 
     public void sendDelay(String destination, Object payload, int delayLevel) {
-        log.info("RocketMQ send delay message, destination: {}, delayLevel: {}", destination, delayLevel);
-        Message<Object> message = MessageBuilder.withPayload(payload)
-                .build();
+        Message<Object> message = MessageBuilder.withPayload(payload).build();
         try {
             rocketMQTemplate.syncSend(destination, message, properties.getSendMessageTimeout(), delayLevel);
             log.info("RocketMQ delay message sent successfully, destination: {}, delayLevel: {}", destination, delayLevel);
@@ -113,10 +104,9 @@ public class RocketMessageSender {
     }
 
     public void sendOrderly(String destination, Object payload, String hashKey) {
-        log.info("RocketMQ send orderly message, destination: {}, hashKey: {}", destination, hashKey);
         try {
             rocketMQTemplate.syncSendOrderly(destination, payload, hashKey);
-            log.info("RocketMQ orderly message sent successfully, destination: {}, hashKey: {}", destination, hashKey);
+            log.info("RocketMQ orderly message sent successfully, destination: {}", destination);
         } catch (Exception e) {
             log.error("RocketMQ send orderly message failed, destination: {}, error: {}", destination, e.getMessage(), e);
             throw e;
@@ -124,13 +114,28 @@ public class RocketMessageSender {
     }
 
     public <T> T sendAndReceive(String destination, Object payload, Class<T> responseType) {
-        log.info("RocketMQ send and receive message, destination: {}", destination);
         try {
             T response = rocketMQTemplate.sendAndReceive(destination, payload, responseType);
             log.info("RocketMQ request-reply message completed, destination: {}", destination);
             return response;
         } catch (Exception e) {
             log.error("RocketMQ send and receive failed, destination: {}, error: {}", destination, e.getMessage(), e);
+            throw e;
+        }
+    }
+
+    /**
+     * 发送事务消息。使用方需自行注册 {@code RocketMQLocalTransactionListener}
+     * 实现本地事务与回查逻辑，框架只负责封装发送入口。
+     */
+    public TransactionSendResult sendMessageInTransaction(String destination, Object payload, Object arg) {
+        Message<Object> message = MessageBuilder.withPayload(payload).build();
+        try {
+            TransactionSendResult result = rocketMQTemplate.sendMessageInTransaction(destination, message, arg);
+            log.info("RocketMQ transaction message sent, destination: {}, status: {}", destination, result.getLocalTransactionState());
+            return result;
+        } catch (Exception e) {
+            log.error("RocketMQ transaction message failed, destination: {}, error: {}", destination, e.getMessage(), e);
             throw e;
         }
     }

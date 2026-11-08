@@ -14,7 +14,6 @@ import org.springframework.stereotype.Component;
 public class RabbitMessageSender {
 
     private final RabbitTemplate rabbitTemplate;
-
     private final RabbitMQProperties properties;
 
     public RabbitMessageSender(RabbitTemplate rabbitTemplate, RabbitMQProperties properties) {
@@ -32,21 +31,32 @@ public class RabbitMessageSender {
         }
     }
 
+    /**
+     * 发送延迟消息（消息级 TTL + 死信机制）。
+     *
+     * @param routingKey 业务标识，会写入消息头 {@code x-original-routing-key} 供死信消费者识别；
+     *                   消息实际投递到框架声明的延迟队列
+     * @param delayMillis 延迟毫秒数，小于等于 0 时使用 {@code delay-message-ttl} 默认值
+     */
     public void sendDelay(String routingKey, Object message, long delayMillis) {
+        if (!properties.isEnableDelayMessage()) {
+            throw new IllegalStateException("延迟消息未启用，请配置 thinkboot.mq.rabbitmq.enable-delay-message=true");
+        }
+        long delay = delayMillis <= 0 ? properties.getDelayMessageTtl() : delayMillis;
+        String delayRoutingKey = properties.getQueuePrefix() + "default.delay.routing";
         try {
             rabbitTemplate.convertAndSend(
                     properties.getExchange(),
-                    routingKey,
+                    delayRoutingKey,
                     message,
                     (MessagePostProcessor) msg -> {
-                        msg.getMessageProperties().setHeader("x-delay", (int) Math.min(delayMillis, Integer.MAX_VALUE));
+                        msg.getMessageProperties().setExpiration(String.valueOf(delay));
+                        msg.getMessageProperties().setHeader("x-original-routing-key", routingKey);
                         return msg;
-                    }
-            );
-            log.info("[RabbitMQ] 发送延迟消息成功: exchange={}, routingKey={}, delay={}ms",
-                    properties.getExchange(), routingKey, delayMillis);
+                    });
+            log.info("[RabbitMQ] 发送延迟消息成功: routingKey={}, delay={}ms", routingKey, delay);
         } catch (AmqpException e) {
-            log.error("[RabbitMQ] 发送延迟消息失败: exchange={}, routingKey={}", properties.getExchange(), routingKey, e);
+            log.error("[RabbitMQ] 发送延迟消息失败: routingKey={}, delay={}ms", routingKey, delay, e);
             throw e;
         }
     }

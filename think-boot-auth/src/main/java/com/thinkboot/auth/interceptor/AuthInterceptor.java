@@ -14,6 +14,14 @@ import org.springframework.web.servlet.HandlerInterceptor;
 
 import java.util.List;
 
+/**
+ * 单体 / 微服务模式下的认证拦截器。
+ *
+ * <p>信任边界：{@code X-User-Id} 由网关在验签后注入，本拦截器据此建立用户上下文，不再重复验签。
+ * 因此<b>本服务不得直接暴露公网</b>；外部流量必须经网关，且网关会剥离客户端自带的身份头。
+ * 单体直连部署时请使用 {@code Authorization: Bearer <access-token>} 走 JWT 验签分支，
+ * 并由防火墙或反向代理阻止外部伪造 {@code X-User-Id}。详见 README「认证与信任边界」。</p>
+ */
 @Component
 public class AuthInterceptor implements HandlerInterceptor {
 

@@ -7,6 +7,7 @@ import com.alibaba.csp.sentinel.slots.block.flow.FlowException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -14,7 +15,10 @@ import java.util.HashMap;
 import java.util.Map;
 
 @Configuration
+@ConditionalOnProperty(prefix = "thinkboot.sentinel", name = "enabled", havingValue = "true", matchIfMissing = true)
 public class SentinelConfig {
+
+    private static final ObjectMapper MAPPER = new ObjectMapper();
 
     @Bean
     public BlockExceptionHandler thinkBootBlockExceptionHandler() {
@@ -24,7 +28,6 @@ public class SentinelConfig {
 
             Map<String, Object> result = new HashMap<>();
             result.put("code", 429);
-            
             if (e instanceof FlowException) {
                 result.put("message", "请求过于频繁，请稍后再试");
             } else if (e instanceof DegradeException) {
@@ -34,8 +37,7 @@ public class SentinelConfig {
             }
             result.put("timestamp", System.currentTimeMillis());
 
-            ObjectMapper mapper = new ObjectMapper();
-            response.getWriter().write(mapper.writeValueAsString(result));
+            response.getWriter().write(MAPPER.writeValueAsString(result));
         };
     }
 }

@@ -5,7 +5,8 @@ WORKDIR /app
 ARG JAR_FILE=target/*.jar
 COPY ${JAR_FILE} app.jar
 
-EXPOSE 8080
+ARG SERVER_PORT=8080
+EXPOSE ${SERVER_PORT}
 
 ENV JAVA_OPTS="-Xms256m -Xmx512m -Djava.security.egd=file:/dev/./urandom"
 

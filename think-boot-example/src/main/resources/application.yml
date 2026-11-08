@@ -63,7 +63,7 @@ mybatis-plus:
 thinkboot:
   auth:
     jwt:
-      secret: dGhpbmstYm9vdC1qd3Qtc2VjcmV0LWtleS1tdXN0LWJlLWF0LWxlYXN0LTI1Ni1iaXRzLWxvbmc=
+      secret: ${JWT_SECRET:dGhpbmstYm9vdC1jbG91ZC1qd3Qtc2VjcmV0LWtleS1tdXN0LWJlLWF0LWxlYXN0LTI1Ni1iaXRz}
       expiration: 7200000
       refresh-expiration: 604800000
       skip-paths:

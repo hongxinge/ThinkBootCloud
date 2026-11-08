@@ -1,28 +1,27 @@
 package com.thinkboot.mq.rabbitmq.example;
 
 import com.thinkboot.mq.rabbitmq.core.RabbitMessageSender;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 /**
- * 消息发送示例
- * 开发者只需关注业务逻辑，注入 RabbitMessageSender 即可发送消息
+ * 消息发送示例：routingKey 与 {@code RabbitMQConfig} 声明的绑定保持一致。
  */
 @Service
+@RequiredArgsConstructor
 public class ExampleMessageProducer {
 
-    @Autowired
-    private RabbitMessageSender messageSender;
+    private final RabbitMessageSender messageSender;
 
     /**
-     * 示例：发送普通消息
+     * 示例：发送普通消息到业务队列 thinkboot.default.queue
      */
     public void sendOrderCreatedMessage(Object orderData) {
-        messageSender.send("order.created", orderData);
+        messageSender.send("thinkboot.default.routing", orderData);
     }
 
     /**
-     * 示例：发送延迟消息（30分钟后超时）
+     * 示例：发送延迟消息，30 分钟后进入死信队列 thinkboot.default.dlq
      */
     public void sendOrderTimeoutMessage(Object orderData) {
         messageSender.sendDelay("order.timeout", orderData, 30 * 60 * 1000L);

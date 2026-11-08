@@ -22,6 +22,24 @@ ThinkBootCloud 是一款基于 Spring Cloud Alibaba + Spring Boot 3 的轻量级
 - **开发者友好**：统一响应格式、全局异常处理、自动装配
 - **安全优先**：默认所有接口需要认证，明确标记才放行
 
+## 🔐 定位与认证信任边界（v1.0.0）
+
+**定位**：本框架**只做面向客户端的服务端 API 开发框架**（App / Web 前端 / 小程序等 C 端场景），
+**不是管理端 / 后台管理系统 API 框架**。设计上主动去除角色权限体系，仅保留基础 Token 验证；
+质量目标是企业级标准（安全、契约一致、可观测），同时保持引入依赖即可用、配置项尽量少。
+
+**信任边界**：
+
+- 网关是唯一对外入口。所有请求（含免认证白名单）进入网关后，外部自带的
+  `X-User-Id` / `X-Internal-Call` 一律被剥离；Token 验签通过后由网关重新注入 `X-User-Id`。
+- 下游微服务信任该头建立 `UserContext`，**不得直接暴露公网**；所有外部流量必须经网关。
+- `X-Internal-Call` 只是内部调用标记，不参与是否放行的判断，不能作为免认证凭证。
+- 单体直连部署请使用 `Authorization: Bearer <access-token>`，并由防火墙或反向代理阻止外部伪造 `X-User-Id`。
+- 网关白名单（`thinkboot.gateway.skip-auth-paths`）与单体 `@IgnoreAuth` / `skip-paths` 是**两套独立配置**，公开接口需分别放行。
+
+**Token 契约**：access / refresh Token 均携带 `type` claim，`validateToken` 只接受 `access`，
+`validateRefreshToken` 只接受 `refresh`；三处密钥统一由环境变量 `JWT_SECRET` 注入。
+
 ---
 
 ## 🏗️ 技术栈
@@ -77,7 +95,7 @@ think-boot-cloud/
 | **think-boot-core** | 核心配置模块 | CORS配置、Jackson时间序列化、请求日志 |
 | **think-boot-auth** | 认证模块 | JWT Token生成/验证、@IgnoreAuth注解、拦截器、UserContext |
 | **think-boot-feign** | 服务通信模块 | OpenFeign集成、Token自动传递、全局日志 |
-| **think-boot-sentinel** | 限流熔断模块 | Sentinel集成、自定义限流响应、Nacos规则源 |
+| **think-boot-sentinel** | 限流熔断模块 | Sentinel集成、统一 429 限流/降级响应（规则源使用 SCA 原生配置） |
 | **think-boot-gateway** | API网关模块 | 网关路由、Token验证、CORS、全局错误处理 |
 | **think-boot-nacos** | 服务注册模块 | Nacos服务发现、动态配置 |
 | **think-boot-mybatis** | 数据库模块 | MyBatis-Plus、BaseEntity、分页、自动填充 |
@@ -85,7 +103,7 @@ think-boot-cloud/
 | **think-boot-file** | 文件上传模块 | 本地存储、阿里云OSS、文件上传下载 |
 | **think-boot-codegen** | 代码生成器模块 | 基于数据库表自动生成CRUD代码 |
 | **think-boot-mq-rabbitmq** | 消息队列模块 | RabbitMQ集成、消息发送消费、延迟消息 |
-| **think-boot-mq-rocketmq** | 消息队列模块 | RocketMQ集成、普通/顺序/延迟/事务消息 |
+| **think-boot-mq-rocketmq** | 消息队列模块 | RocketMQ集成、普通/顺序/延迟/事务消息（事务消息需业务注册 TransactionListener） |
 | **think-boot-example** | 示例模块 | 完整演示框架用法 |
 
 ---
@@ -401,7 +419,7 @@ public class UserController {
 
 ### 第五步：运行测试
 
-框架采用严格的测试保障，每个模块都有完善的测试覆盖：
+框架采用测试保障：核心模块已覆盖，当前共 **133** 个测试用例，分布于 6 个模块（其余 9 个模块暂无自动化测试）：
 
 ```bash
 # 运行全部测试
@@ -415,11 +433,13 @@ mvn jacoco:report
 
 | 模块 | 测试数 | 覆盖内容 |
 |------|--------|----------|
-| think-boot-common | 41 | 统一响应、分页、全局异常、业务异常 |
+| think-boot-common | 45 | 统一响应、分页、全局异常、幂等键契约、自动装配契约 |
 | think-boot-core | 15 | 配置属性、XSS过滤、TraceId |
-| think-boot-auth | 46 | JWT配置、Token生成/验证、拦截器(5种模式)、参数解析器 |
-| think-boot-gateway | 8 | 网关配置、限流、JWT验证 |
-| **总计** | **110+** | **核心模块覆盖率 80%+** |
+| think-boot-auth | 50 | JWT配置、Token类型与验签、拦截器、参数解析器 |
+| think-boot-gateway | 12 | 网关配置、身份头剥离、Token 类型校验、JWT验证 |
+| think-boot-mq-rocketmq | 8 | 配置属性与校验 |
+| think-boot-file | 3 | 文件存储路径安全校验 |
+| **总计** | **133** | 覆盖率报告由 JaCoCo 在 `mvn clean test` 时生成至各模块 `target/site/jacoco/` |
 
 > **重要**：每次提交代码前必须通过全部测试，确保框架质量。
 
@@ -598,11 +618,11 @@ public R<User> getCurrentUser(@CurrentUserId String userId) {
 
 **认证判断（3种模式）**：
 
-1. **网关模式** - 包含 `X-User-Id` 头（网关验证后注入），直接信任，无需再次验证Token
-2. **内部调用** - 包含 `X-Internal-Call: true` 头（Feign自动添加），跳过Token验证
-3. **单体模式** - 直接访问微服务（无X-User-Id），必须验证Token
+1. **网关模式** - 网关验签后注入 `X-User-Id`，下游据此建立用户上下文，不再重复验签
+2. **内部调用** - Feign 自动携带 `X-Internal-Call: true` 与上游 `X-User-Id`；该标记**不是**独立免认证通道，是否放行由 `X-User-Id` 决定
+3. **单体模式** - 无 `X-User-Id` 时走 `Authorization: Bearer <access-token>` 验签
 
-> **设计说明**：C端API场景下，微服务部署在内网，网关是唯一公网入口。网关验证Token后注入 `X-User-Id`，微服务直接信任即可，无需额外签名验证，保持架构简单高效。
+> **设计说明**：C端 API 场景下网关是唯一公网入口，所有路径（含白名单）都会先剥离外部自带的身份头，验签通过后再由网关注入 `X-User-Id`。因此**下游服务不得直接暴露公网**，部署与防火墙约束见「定位与认证信任边界」。
 
 ### 性能优化说明
 
@@ -699,18 +719,19 @@ spring:
         transport:
           dashboard: localhost:8080  # Sentinel 控制台地址
         eager: true                  # 应用启动时立即初始化
+        # 规则持久化使用 SCA 原生 datasource 配置（模块已引入 sentinel-datasource-nacos）
+        # datasource:
+        #   flow:
+        #     nacos:
+        #       server-addr: localhost:8848
+        #       group-id: SENTINEL_GROUP
+        #       data-id: your-service-flow-rules
+        #       rule-type: flow
 
-# 框架增强：Nacos 数据源配置（可选，原生没有）
+# 框架增强：是否注册统一的 429 限流/降级响应（默认 true）
 thinkboot:
   sentinel:
-    datasource:
-      nacos:
-        enabled: true
-        server-addr: localhost:8848
-        namespace: dev
-        group-id: SENTINEL_GROUP
-        data-id: your-service-flow-rules
-        rule-type: flow
+    enabled: true
 ```
 
 #### 2. 使用限流注解
@@ -732,7 +753,7 @@ public R<User> handleBlock(Long id, BlockException ex) {
 
 #### 配置说明
 
-框架使用 **Spring Boot 原生 `spring.redis.*` 配置**，开发者无需学习新的配置方式：
+框架使用 **Spring Boot 3 原生 `spring.data.redis.*` 配置**（旧版 `spring.redis.*` 已废弃），开发者无需学习新的配置方式：
 
 ```yaml
 spring:
@@ -944,7 +965,7 @@ public class OrderMessageConsumer {
 
 ### RocketMQ 消息队列
 
-框架集成了 RocketMQ 消息队列，**自动配置，开箱即用**。支持普通消息、顺序消息、延迟消息、事务消息等多种消息类型。
+框架集成了 RocketMQ 消息队列，**自动配置，开箱即用**。支持普通消息、Tag/Key、顺序、延迟、异步/单向/请求应答与事务消息。事务消息通过 `RocketMessageSender.sendMessageInTransaction(...)` 发送，**使用方需自行注册 `RocketMQLocalTransactionListener`** 实现本地事务与回查；生产者参数使用 `rocketmq.producer.*` 原生配置。
 
 #### 1. 引入依赖
 
@@ -1184,8 +1205,11 @@ thinkboot:
 前端在提交表单前，先调用接口获取幂等 Token：
 
 ```bash
-GET /api/idempotent/token
+GET /api/idempotent/token?key=create_order&ttl=300
 ```
+
+> `key` 必须与目标接口 `@Idempotent(key = "...")` 一致；`ttl` 为 Token 有效期（秒，1~3600），
+> 默认取 `thinkboot.core.idempotent-token-ttl`（300）。
 
 响应示例：
 ```json
@@ -1209,7 +1233,7 @@ import com.thinkboot.common.idempotent.Idempotent;
 public class OrderController {
 
     // 防止订单重复提交
-    @Idempotent(key = "create_order", expire = 5, message = "订单正在处理中，请勿重复提交")
+    @Idempotent(key = "create_order", expire = 60, message = "订单正在处理中，请勿重复提交")
     @PostMapping
     public R<Order> createOrder(@RequestBody OrderDTO dto) {
         Order order = orderService.createOrder(dto);
@@ -1232,17 +1256,17 @@ Content-Type: application/json
 | 参数 | 类型 | 默认值 | 说明 |
 |------|------|--------|------|
 | key | String | "" | 业务键前缀，用于区分不同场景 |
-| expire | long | 5 | Token 过期时间（秒） |
+| expire | long | 60 | 业务异常后的可重试窗口（秒），Token 有效期由获取接口控制 |
 | message | String | "请勿重复提交" | 重复提交时的错误提示 |
 
 #### 5. 工作原理
 
-1. 前端调用 `GET /api/idempotent/token` 获取 Token（框架自动在 Redis 中创建，默认 5 秒过期）
+1. 前端调用 `GET /api/idempotent/token?key=...&ttl=...` 获取 Token（服务端用 `SETNX` 写入 Redis）
 2. 前端携带 `X-Idempotent-Token` 请求头提交请求
-3. 拦截器检查 Redis 中该 Token 是否存在：
-   - 存在：删除 Token，放行请求
-   - 不存在：拦截请求，返回 "请勿重复提交"
-4. 重复提交时 Token 已被删除，自动拦截
+3. 拦截器用与生成端同源的 `IdempotentKeys.build(key, token)` 计算键并原子删除：
+   - 删除成功：放行请求
+   - 删除失败（不存在 / 已过期 / Redis 返回 null）：返回 **HTTP 400 + 业务码 400**
+4. 业务方法抛出异常时，Token 会在 `expire()` 窗口内放回 Redis 以便重试；正常返回（含 `R.error(...)`）不归还
 
 #### 6. 配置项
 
@@ -1545,62 +1569,59 @@ knife4j:
     description: API 文档
     version: 1.0.0
 
-# ThinkBoot 框架配置
-thinkboot:
-  # 核心配置
-  core:
-    enable-cors: true                  # 是否启用 CORS 跨域
-    cors-allowed-origins: ["*"]        # 允许的跨域来源
-    max-upload-size: 10                # 最大上传大小（MB）
-    enable-trace-id: true              # 是否启用 TraceId 链路追踪
-    xss-filter-enabled: false          # 是否启用 XSS 过滤器（默认关闭，见下方说明）
-    idempotent-enabled: true           # 是否启用幂等性机制
+# ThinkBoot 框架配置（v1.0.0：与代码实现一致）
+spring:
+  # Redis 基础配置：Spring Boot 3 原生前缀
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      password:
+      database: 0
+  # 上传大小限制使用原生配置：spring.servlet.multipart.max-file-size
 
-  # JWT认证
+  cloud:
+    alibaba:
+      sentinel:
+        transport:
+          dashboard: localhost:8080
+        eager: true
+
+thinkboot:
+  core:
+    enable-cors: true
+    cors-allowed-origins: ["*"]
+    enable-trace-id: true
+    xss-filter-enabled: false
+    idempotent-enabled: true
+    idempotent-token-ttl: 300        # 幂等 Token 默认有效期（秒）
+
   auth:
     jwt:
-      secret: dGhpbmstYm9vdC1qd3Qtc2VjcmV0LWtleS1tdXN0LWJlLWF0LWxlYXN0LTI1Ni1iaXRzLWxvbmc=
+      # auth / gateway / example 三处统一由 JWT_SECRET 注入
+      secret: ${JWT_SECRET:dGhpbmstYm9vdC1jbG91ZC1qd3Qtc2VjcmV0LWtleS1tdXN0LWJlLWF0LWxlYXN0LTI1Ni1iaXRz}
       expiration: 7200000
       refresh-expiration: 604800000
       skip-paths:
         - /api/auth/login
         - /api/auth/register
         - /doc.html
+        - /webjars/**
         - /swagger-resources/**
         - /v3/api-docs/**
 
-  # Redis/Redisson（使用 spring.redis.* 原生配置）
-  # Redis 基础配置（原生）
   redis:
-    host: localhost
-    port: 6379
-    password:
-    database: 0
-  
-  # Redisson 高级配置（框架增强，原生没有的）
     redisson:
       mode: single                    # single/cluster/sentinel
-      # 集群模式节点列表（仅 cluster/sentinel 模式需要）
-      # cluster:
-      #   node-addresses:
-      #     - redis://192.168.1.100:6379
-      #     - redis://192.168.1.101:6379
-      #     - redis://192.168.1.102:6379
-      # 连接池配置
+      # cluster/sentinel 模式的节点列表
+      # node-addresses:
+      #   - redis://192.168.1.100:6379
       connection-pool-size: 64
       connection-minimum-idle-size: 10
       timeout: 3000
 
-  # Sentinel（使用原生配置，仅需配置 Nacos 数据源增强）
   sentinel:
-    datasource:
-      nacos:
-        enabled: false
-        # server-addr: localhost:8848
-        # namespace: dev
-        # group-id: SENTINEL_GROUP
-        # data-id: your-service-flow-rules
-        # rule-type: flow
+    enabled: true                     # 统一 429 限流/降级响应开关
 ```
 
 ---

@@ -16,26 +16,26 @@ import java.util.List;
 
 /**
  * Redisson 配置类
- * 使用 Spring Boot 原生 spring.redis.* 配置，降低开发者学习成本
+ * 使用 Spring Boot 3 原生 spring.data.redis.* 配置，降低开发者学习成本
  * 支持单节点、集群、哨兵三种模式
  */
 @Configuration
 public class RedissonConfig {
 
-    // 从 spring.redis.* 原生配置读取
-    @Value("${spring.redis.host:127.0.0.1}")
+    // Spring Boot 3 原生前缀为 spring.data.redis.*（旧版 spring.redis.* 已废弃）
+    @Value("${spring.data.redis.host:127.0.0.1}")
     private String host;
 
-    @Value("${spring.redis.port:6379}")
+    @Value("${spring.data.redis.port:6379}")
     private int port;
 
-    @Value("${spring.redis.password:}")
+    @Value("${spring.data.redis.password:}")
     private String password;
 
-    @Value("${spring.redis.database:0}")
+    @Value("${spring.data.redis.database:0}")
     private int database;
 
-    @Value("${spring.redis.sentinel.master:}")
+    @Value("${spring.data.redis.sentinel.master:}")
     private String masterName;
 
     // 框架增强的 Redisson 高级配置（原生没有的）
@@ -51,7 +51,7 @@ public class RedissonConfig {
     @Value("${thinkboot.redis.redisson.timeout:3000}")
     private int timeout;
 
-    @Value("${thinkboot.redis.redisson.cluster.node-addresses:}")
+    @Value("${thinkboot.redis.redisson.node-addresses:}")
     private List<String> nodeAddresses;
 
     @Bean
@@ -79,7 +79,7 @@ public class RedissonConfig {
     @ConditionalOnProperty(prefix = "thinkboot.redis.redisson", name = "mode", havingValue = "cluster")
     public RedissonClient redissonClientCluster() {
         if (nodeAddresses == null || nodeAddresses.isEmpty()) {
-            throw new IllegalStateException("Cluster mode requires thinkboot.redis.redisson.cluster.node-addresses configuration");
+            throw new IllegalStateException("Cluster mode requires thinkboot.redis.redisson.node-addresses configuration");
         }
         
         Config config = new Config();
@@ -102,10 +102,10 @@ public class RedissonConfig {
     @ConditionalOnProperty(prefix = "thinkboot.redis.redisson", name = "mode", havingValue = "sentinel")
     public RedissonClient redissonClientSentinel() {
         if (masterName == null || masterName.isEmpty()) {
-            throw new IllegalStateException("Sentinel mode requires spring.redis.sentinel.master configuration");
+            throw new IllegalStateException("Sentinel mode requires spring.data.redis.sentinel.master configuration");
         }
         if (nodeAddresses == null || nodeAddresses.isEmpty()) {
-            throw new IllegalStateException("Sentinel mode requires thinkboot.redis.redisson.cluster.node-addresses configuration");
+            throw new IllegalStateException("Sentinel mode requires thinkboot.redis.redisson.node-addresses configuration");
         }
         
         Config config = new Config();

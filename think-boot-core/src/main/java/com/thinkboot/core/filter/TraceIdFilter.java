@@ -1,23 +1,24 @@
 package com.thinkboot.core.filter;
 
-import org.slf4j.MDC;
-import org.springframework.core.Ordered;
-import org.springframework.stereotype.Component;
-import org.springframework.web.filter.OncePerRequestFilter;
-
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.slf4j.MDC;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.core.Ordered;
+import org.springframework.stereotype.Component;
+import org.springframework.web.filter.OncePerRequestFilter;
+
 import java.io.IOException;
 import java.util.UUID;
 
 /**
- * TraceId 链路追踪过滤器
- * 为每个请求生成唯一的 TraceId，放入 MDC 供日志使用
- * 同时将 TraceId 放入响应头返回给客户端
+ * TraceId 链路追踪过滤器：生成/透传 TraceId，放入 MDC 供日志使用并写入响应头。
+ * 由 {@code thinkboot.core.enable-trace-id} 控制注册，默认启用。
  */
 @Component
+@ConditionalOnProperty(prefix = "thinkboot.core", name = "enable-trace-id", havingValue = "true", matchIfMissing = true)
 public class TraceIdFilter extends OncePerRequestFilter implements Ordered {
 
     private static final String TRACE_ID_HEADER = "X-Trace-Id";

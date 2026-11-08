@@ -1,6 +1,5 @@
 package com.thinkboot.example.model.entity;
 
-import com.baomidou.mybatisplus.annotation.TableLogic;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.thinkboot.mybatis.base.BaseEntity;
 import lombok.Data;
@@ -24,7 +23,4 @@ public class User extends BaseEntity {
     private String avatar;
 
     private Integer status;
-
-    @TableLogic
-    private Integer deleted;
 }
