@@ -1,4 +1,6 @@
 target/
+# flatten-maven-plugin 生成的构建产物，随每次构建变化，不应入库
+.flattened-pom.xml
 *.class
 *.jar
 *.war

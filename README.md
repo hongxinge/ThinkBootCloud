@@ -112,8 +112,10 @@ think-boot-cloud/
 
 ### 环境要求
 
-- JDK 17+
+- JDK 17（多 JDK 环境请显式设置 `JAVA_HOME`，避免 Maven 默认使用更高版本）
 - Maven 3.6+
+- 编译器需开启 `-parameters`（以本框架为父 POM 时已默认配置）。否则 Spring MVC 无法反射读取
+  `@RequestParam` / `@PathVariable` 的参数名，简写注解的接口会返回 500
 - MySQL 8.0+
 - Redis 6.0+
 - Nacos 2.x（可选，微服务场景需要）
@@ -131,8 +133,11 @@ git clone https://gitee.com/hongxinge/think-boot-cloud.git
 
 cd think-boot-cloud
 
-# 编译并安装到本地Maven仓库
-mvn clean install -DskipTests
+# 编译并安装到本地Maven仓库（含全量测试与覆盖率门禁）
+mvn clean install
+
+# 仅验证、不安装到本地仓库
+mvn clean verify
 ```
 
 ### 第二步：创建你的业务项目
@@ -419,14 +424,15 @@ public class UserController {
 
 ### 第五步：运行测试
 
-框架采用测试保障：核心模块已覆盖，当前共 **133** 个测试用例，分布于 6 个模块（其余 9 个模块暂无自动化测试）：
+框架采用测试保障：核心模块已覆盖，当前共 **148** 个测试用例，分布于 7 个模块
+（14 个子模块中，其余 7 个暂无自动化测试）：
 
 ```bash
-# 运行全部测试
+# 运行全部测试并生成覆盖率报告
 mvn clean test
 
-# 查看测试覆盖率报告
-mvn jacoco:report
+# 完整质量门禁：测试 + JaCoCo 覆盖率校验 + 打包（提交前 / CI 中使用）
+mvn clean verify
 ```
 
 **测试覆盖情况**：
@@ -439,15 +445,37 @@ mvn jacoco:report
 | think-boot-gateway | 12 | 网关配置、身份头剥离、Token 类型校验、JWT验证 |
 | think-boot-mq-rocketmq | 8 | 配置属性与校验 |
 | think-boot-file | 3 | 文件存储路径安全校验 |
-| **总计** | **133** | 覆盖率报告由 JaCoCo 在 `mvn clean test` 时生成至各模块 `target/site/jacoco/` |
+| think-boot-example | 15 | **Spring 容器级集成测试**（MockMvc）：自动装配、统一响应、全局异常、认证信任边界、幂等全链路、TraceId |
+| **总计** | **148** | 覆盖率报告位于各模块 `target/site/jacoco/` |
 
-> **重要**：每次提交代码前必须通过全部测试，确保框架质量。
+**集成测试说明**：`FrameworkIntegrationTest` 启动真实 Spring 容器（排除数据库 / Redis / Nacos 等外部依赖，
+Redis 以 Mock 提供），通过 classpath 上的 `AutoConfiguration.imports` 加载自动配置类，
+验证「引入依赖即生效」；其中 `missingRequestParameterReturns400` 同时是 `-parameters` 编译开关的回归哨兵。
+
+**覆盖率门禁**（`mvn clean verify` 阶段由 `jacoco:check` 执行，未达标即构建失败）：
+
+| 模块 | 实测行覆盖率 | 门禁下限 | 说明 |
+|------|--------------|----------|------|
+| think-boot-auth | 84.40% | 80% | 核心认证，回归下限 |
+| think-boot-common | 66.03% | 60% | 统一契约，回归下限 |
+| think-boot-gateway | 42.22% | 40% | 网关链路，回归下限 |
+| think-boot-mq-rocketmq | 8.21% | 1% | 暂仅地板门禁，待补测试 |
+| think-boot-core | 5.05% | 1% | 暂仅地板门禁，待补测试 |
+| think-boot-file | 5.00% | 1% | 暂仅地板门禁，待补测试 |
+| think-boot-example | 0.00% | 豁免 | 演示模块，集成测试使用独立测试配置 |
+| 其余 7 个模块 | — | 跳过 | 无测试用例，不生成 `jacoco.exec`，门禁自动跳过 |
+
+> **诚实说明**：当前**未**达到早期文档曾写的「覆盖率 80%+」整体目标。门禁按实测值设置为
+> 「防下滑下限」而非虚高目标；提升低覆盖模块、补齐 7 个无测试模块是后续工作。
+> 根 `pom.xml` 默认下限为 1%，仅用于保证 JaCoCo 探针确实挂载、测试确实执行过。
+
+> **重要**：每次提交代码前必须通过 `mvn clean verify`，确保框架质量。
 
 ### 第六步：启动项目
 
 ```bash
-# 编译打包
-mvn clean package -DskipTests
+# 编译打包（含全量测试与覆盖率门禁）
+mvn clean verify
 
 # 启动
 java -jar target/your-project-1.0.0.jar

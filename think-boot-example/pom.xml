@@ -15,6 +15,11 @@
     <name>ThinkBoot Example</name>
     <description>Example module demonstrating ThinkBoot framework usage</description>
 
+    <!-- 演示模块：集成测试使用独立测试配置验证框架契约，不统计业务代码覆盖率，显式豁免门禁 -->
+    <properties>
+        <jacoco.min.line.coverage>0.00</jacoco.min.line.coverage>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>com.thinkboot</groupId>

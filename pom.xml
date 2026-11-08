@@ -56,6 +56,11 @@
 
         <!-- JaCoCo prepare-agent 会把 -javaagent 写入 argLine；此处兜底为空，防止未启用探针时 @{argLine} 原样传入 JVM -->
         <argLine></argLine>
+
+        <!-- 行覆盖率门禁：默认 1% 作为地板（保证探针挂载、测试确实执行）；
+             有完整测试的模块在各自 pom 中覆写为更高的回归下限；
+             example 为演示模块，显式覆写为 0 豁免 -->
+        <jacoco.min.line.coverage>0.01</jacoco.min.line.coverage>
     </properties>
 
     <dependencyManagement>
@@ -253,6 +258,9 @@
                     <source>${java.version}</source>
                     <target>${java.version}</target>
                     <encoding>${project.build.sourceEncoding}</encoding>
+                    <!-- Spring MVC 需要 -parameters 才能反射读取 @RequestParam/@PathVariable 的参数名。
+                         本工程未继承 spring-boot-starter-parent，必须显式开启，否则使用方简写注解时接口会 500 -->
+                    <parameters>true</parameters>
                     <annotationProcessorPaths>
                         <path>
                             <groupId>org.projectlombok</groupId>
@@ -310,6 +318,27 @@
                         <goals>
                             <goal>report</goal>
                         </goals>
+                    </execution>
+                    <execution>
+                        <id>check</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <rule>
+                                    <element>BUNDLE</element>
+                                    <limits>
+                                        <limit>
+                                            <counter>LINE</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>${jacoco.min.line.coverage}</minimum>
+                                        </limit>
+                                    </limits>
+                                </rule>
+                            </rules>
+                        </configuration>
                     </execution>
                 </executions>
             </plugin>

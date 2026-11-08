@@ -31,7 +31,7 @@ public class UserController {
 
     @Operation(summary = "Get user by ID")
     @GetMapping("/{id}")
-    public R<User> getById(@PathVariable Long id) {
+    public R<User> getById(@PathVariable("id") Long id) {
         User user = userService.getById(id);
         if (user == null) {
             return R.error(404, "User not found");
@@ -50,7 +50,7 @@ public class UserController {
 
     @Operation(summary = "Update user")
     @PutMapping("/{id}")
-    public R<Void> update(@PathVariable Long id, @RequestBody UserDTO dto) {
+    public R<Void> update(@PathVariable("id") Long id, @RequestBody UserDTO dto) {
         User user = userService.getById(id);
         if (user == null) {
             return R.error(404, "User not found");
@@ -63,7 +63,7 @@ public class UserController {
 
     @Operation(summary = "Delete user")
     @DeleteMapping("/{id}")
-    public R<Void> delete(@PathVariable Long id) {
+    public R<Void> delete(@PathVariable("id") Long id) {
         userService.removeById(id);
         return R.success();
     }

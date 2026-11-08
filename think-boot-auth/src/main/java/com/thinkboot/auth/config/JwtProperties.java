@@ -9,10 +9,13 @@ import java.util.List;
 /**
  * JWT 认证配置
  * 
- * 设计说明：
- * - 网关是唯一的安全验证点，负责验证外部请求的 Token
- * - 微服务内部调用（OpenFeign）走 Nacos 注册中心的信任网络，不需要再次验证 Token
- * - 微服务拦截器会识别内部调用标记，跳过 JWT 验证
+ * 设计说明（与 AuthGlobalFilter / AuthInterceptor 实现一致）：
+ * - 网关是唯一对外入口：所有路径先剥离外部自带的 X-User-Id / X-Internal-Call，
+ *   Token 验签通过后由网关重新注入 X-User-Id
+ * - 下游服务信任该头建立 UserContext，不再重复验签，因此不得直接暴露公网
+ * - X-Internal-Call 只是内部调用标记，不参与是否放行的判断，不能作为免认证凭证
+ * - 单体直连部署走 Authorization: Bearer &lt;access-token&gt; 验签分支；
+ *   access / refresh Token 携带 type 声明，互不通用
  */
 @Data
 @ConfigurationProperties(prefix = "thinkboot.auth.jwt")

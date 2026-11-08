@@ -14,6 +14,11 @@
     <name>ThinkBoot Common</name>
     <description>Common utilities, result wrappers, and exception handling</description>
 
+    <!-- 覆盖率回归下限：实测 66.03%，留约 6 个百分点余量；低于该值 mvn verify 失败 -->
+    <properties>
+        <jacoco.min.line.coverage>0.60</jacoco.min.line.coverage>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>cn.hutool</groupId>

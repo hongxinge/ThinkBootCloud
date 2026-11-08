@@ -37,8 +37,8 @@ public class IdempotentController {
      * @param ttl Token 有效期（秒），不传则使用 {@code thinkboot.core.idempotent-token-ttl}
      */
     @GetMapping("/token")
-    public R<String> generateToken(@RequestParam(required = false, defaultValue = "") String key,
-                                   @RequestParam(required = false) Long ttl) {
+    public R<String> generateToken(@RequestParam(name = "key", required = false, defaultValue = "") String key,
+                                   @RequestParam(name = "ttl", required = false) Long ttl) {
         long ttlSeconds = ttl == null ? defaultTokenTtl : ttl;
         if (ttlSeconds <= 0 || ttlSeconds > MAX_TTL_SECONDS) {
             return R.error(400, "Token 有效期必须在 1~" + MAX_TTL_SECONDS + " 秒之间");

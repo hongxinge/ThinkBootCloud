@@ -23,5 +23,5 @@
 - 本目录文件均为**模板**，需复制到目标工程后使用；`profiles/pom-profiles.xml` 尚未合并进根 `pom.xml`。
 - `docker/docker-compose.yml` 含 Nacos、MySQL、Redis、RabbitMQ 与 Gateway 五个服务，**不含 RocketMQ**，需要时自行补充。
 - `docker/Dockerfile.service` 通过 `SERVER_PORT` 构建参数声明端口（默认 8080）；网关实际使用 9000，构建网关镜像时传入 `--build-arg SERVER_PORT=9000`。
-- CI 模板统一执行 `mvn clean verify`，测试失败即阻断流水线；覆盖率报告位于各模块 `target/site/jacoco/`。
+- CI 模板统一执行 `mvn clean verify`，测试失败或 `jacoco:check` 覆盖率未达标即阻断流水线；覆盖率报告位于各模块 `target/site/jacoco/`。
 - 项目构建要求 **JDK 17**（本机若存在多个 JDK，请显式设置 `JAVA_HOME`）。
