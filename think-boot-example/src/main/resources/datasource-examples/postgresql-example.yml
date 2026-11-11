@@ -1,0 +1,39 @@
+# ============================================================
+# PostgreSQL 单数据源配置示例（替换 application.yml 的 MySQL datasource 段）
+# ============================================================
+# 使用前准备：
+# 1. 在业务项目 pom.xml 引入 PostgreSQL 驱动（父 POM 只管理 MySQL 驱动版本）：
+#    <dependency>
+#        <groupId>org.postgresql</groupId>
+#        <artifactId>postgresql</artifactId>
+#        <version>42.7.4</version>
+#        <scope>runtime</scope>
+#    </dependency>
+# 2. 创建数据库 think_boot_example，并执行 sql/init-postgresql.sql
+# 3. 将下面 spring.datasource 段合并进 application.yml，替换原 MySQL 配置
+#
+# 说明：分页方言由框架按 JDBC URL 自动推断为 POSTGRE_SQL；
+# thinkboot.mybatis.db-type 可省略，仅在推断不符时显式指定。
+# 框架不做自动建表 / 表结构迁移，实体字段变更需同步修改 DDL。
+# ============================================================
+
+spring:
+  datasource:
+    type: com.alibaba.druid.pool.DruidDataSource
+    driver-class-name: org.postgresql.Driver
+    url: jdbc:postgresql://localhost:5432/think_boot_example
+    username: postgres
+    password: your_password
+    druid:
+      initial-size: 5
+      min-idle: 5
+      max-active: 20
+      max-wait: 60000
+      validation-query: SELECT 1
+      test-while-idle: true
+      test-on-borrow: false
+      test-on-return: false
+
+thinkboot:
+  mybatis:
+    # db-type: POSTGRE_SQL   # 可选：自动推断不符时再放开

@@ -36,9 +36,22 @@ public class ThinkBootCodeGenerator {
     private boolean useLogicDelete = true;
     private String logicDeleteField = "deleted";
     private String templatePath = "";
+    /** 显式指定 MyBatis-Plus DbType 枚举名；留空时按 JDBC URL 自动推断。 */
+    private String dbType = "";
 
     public ThinkBootCodeGenerator url(String url) {
         this.url = url;
+        return this;
+    }
+
+    /**
+     * 显式指定数据库方言，用于少数驱动元数据推断不准的场景。
+     * 常规用法只需 {@link #url(String)}，框架会按 URL 自动选择方言。
+     *
+     * @param dbType MyBatis-Plus DbType 枚举名，如 MYSQL / POSTGRE_SQL / ORACLE / DM
+     */
+    public ThinkBootCodeGenerator dbType(String dbType) {
+        this.dbType = dbType;
         return this;
     }
 
@@ -160,6 +173,12 @@ public class ThinkBootCodeGenerator {
         String packagePath = parentPackage + (moduleName.isEmpty() ? "" : "." + moduleName);
 
         FastAutoGenerator.create(url, username, password)
+                .dataSourceConfig(builder -> {
+                    var query = DbQueryResolver.resolve(dbType, url);
+                    if (query != null) {
+                        builder.dbQuery(query);
+                    }
+                })
                 .globalConfig(builder -> {
                     builder.author(author)
                             .outputDir(outputPath)

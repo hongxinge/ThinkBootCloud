@@ -5,6 +5,7 @@ import com.thinkboot.auth.util.JwtUtils;
 import com.thinkboot.common.exception.GlobalExceptionHandler;
 import com.thinkboot.common.idempotent.IdempotentConfig;
 import com.thinkboot.common.idempotent.IdempotentController;
+import com.baomidou.mybatisplus.extension.plugins.MybatisPlusInterceptor;
 import com.thinkboot.core.filter.TraceIdFilter;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -99,6 +100,8 @@ class FrameworkIntegrationTest {
         assertThat(context.getBeanNamesForType(TraceIdFilter.class)).isNotEmpty();
         assertThat(context.getBeanNamesForType(JwtUtils.class)).isNotEmpty();
         assertThat(context.getBeanNamesForType(IntegrationTestController.class)).isNotEmpty();
+        // 分页方言改为按 URL/配置解析后，自动装配仍须能在无 DataSource 的容器中创建该 Bean
+        assertThat(context.getBeanNamesForType(MybatisPlusInterceptor.class)).isNotEmpty();
     }
 
     @Test

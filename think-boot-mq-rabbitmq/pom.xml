@@ -15,6 +15,11 @@
     <name>think-boot-mq-rabbitmq</name>
     <description>RabbitMQ message queue module for ThinkBootCloud</description>
 
+    <!-- 覆盖率回归下限：实测 91.14%，留余量；低于该值 mvn verify 失败 -->
+    <properties>
+        <jacoco.min.line.coverage>0.85</jacoco.min.line.coverage>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>com.thinkboot</groupId>

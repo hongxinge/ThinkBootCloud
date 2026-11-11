@@ -14,6 +14,11 @@
     <name>think-boot-sentinel</name>
     <description>Sentinel integration for rate limiting and circuit breaking</description>
 
+    <!-- 覆盖率回归下限：实测 93.75%，留余量；低于该值 mvn verify 失败 -->
+    <properties>
+        <jacoco.min.line.coverage>0.90</jacoco.min.line.coverage>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>com.thinkboot</groupId>

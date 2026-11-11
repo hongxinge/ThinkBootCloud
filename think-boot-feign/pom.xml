@@ -14,6 +14,11 @@
     <name>think-boot-feign</name>
     <description>OpenFeign integration with token propagation</description>
 
+    <!-- 覆盖率回归下限：实测 96.55%，留余量；低于该值 mvn verify 失败 -->
+    <properties>
+        <jacoco.min.line.coverage>0.90</jacoco.min.line.coverage>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>com.thinkboot</groupId>

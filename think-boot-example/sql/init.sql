@@ -1,3 +1,5 @@
+-- 字段清单必须与 BaseEntity / User 实体保持一致；框架不做自动建表或表结构迁移。
+-- 切换 PostgreSQL 请使用同目录下的 init-postgresql.sql。
 CREATE DATABASE IF NOT EXISTS `think_boot_example` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 
 USE `think_boot_example`;
