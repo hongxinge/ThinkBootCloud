@@ -13,6 +13,11 @@
     <name>think-boot-mq-rocketmq</name>
     <description>ThinkBootCloud RocketMQ Starter - High performance message queue support</description>
 
+    <!-- 覆盖率回归下限：实测 97.01%，留余量；低于该值 mvn verify 失败 -->
+    <properties>
+        <jacoco.min.line.coverage>0.90</jacoco.min.line.coverage>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>com.thinkboot</groupId>

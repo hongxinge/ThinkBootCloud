@@ -14,6 +14,11 @@
     <name>think-boot-file</name>
     <description>File upload module with local and OSS support</description>
 
+    <!-- 覆盖率回归下限：实测 97.86%，留余量；低于该值 mvn verify 失败 -->
+    <properties>
+        <jacoco.min.line.coverage>0.90</jacoco.min.line.coverage>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>com.thinkboot</groupId>
