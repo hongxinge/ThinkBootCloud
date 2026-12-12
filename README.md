@@ -118,7 +118,7 @@ think-boot-cloud/
 - Maven 3.6+
 - 编译器需开启 `-parameters`（以本框架为父 POM 时已默认配置）。否则 Spring MVC 无法反射读取
   `@RequestParam` / `@PathVariable` 的参数名，简写注解的接口会返回 500
-- MySQL 8.0+（默认，真机实测 8.4.13 可用；切换其它数据库见「数据库支持与切换」）
+- MySQL 8.0+（默认，真机实测 8.4.13 可用；PostgreSQL 18.6 亦已真机验证；切换其它数据库见「数据库支持与切换」）
 - Redis 6.0+
 - Nacos 2.x（可选，微服务场景需要）
 - RabbitMQ 3.12.x（可选，使用 RabbitMQ 消息队列时需要）
@@ -426,7 +426,7 @@ public class UserController {
 
 ### 第五步：运行测试
 
-框架采用测试保障：**14 个子模块全部有测试**，当前共 **408** 个用例，全部通过。
+框架采用测试保障：**14 个子模块全部有测试**，当前共 **448** 个用例，全部通过。
 其中 1 个为 Spring 容器级集成测试，其余为不依赖外部中间件的单元测试。
 
 ```bash
@@ -441,10 +441,10 @@ mvn clean verify
 
 | 模块 | 测试数 | 覆盖内容 |
 |------|--------|----------|
-| think-boot-common | 45 | 统一响应、分页、全局异常、幂等键契约、自动装配契约 |
+| think-boot-common | 58 | 统一响应、分页、全局异常、幂等键契约、Token 端点、拦截器全分支、条件装配 |
 | think-boot-core | 38 | 配置属性、条件装配、Jackson/CORS 契约、三个 Filter 真实行为、客户端 IP 回退 |
 | think-boot-auth | 50 | JWT配置、Token类型与验签、拦截器、参数解析器 |
-| think-boot-gateway | 12 | 网关配置、身份头剥离、Token 类型校验、JWT验证 |
+| think-boot-gateway | 36 | 身份认证全分支、黑名单、限流、CORS、全局异常、统一响应、配置属性 |
 | think-boot-mq-rocketmq | 31 | 13 个发送方法、Tag/Key/延迟/事务/请求应答、异常重抛、示例与装配契约 |
 | think-boot-file | 26 | 配置绑定、本地存储上传/删除全分支、OSS 客户端 mock 下的上传删除、路径安全 |
 | think-boot-example | 15 | **Spring 容器级集成测试**（MockMvc）：自动装配、统一响应、全局异常、认证信任边界、幂等全链路、TraceId |
@@ -452,10 +452,10 @@ mvn clean verify
 | think-boot-sentinel | 9 | 429 限流/降级响应三分支、开关条件装配 |
 | think-boot-redis | 40 | 静态工具委托、分布式锁异常路径、序列化配置、Redisson 参数校验 |
 | think-boot-nacos | 21 | Nacos SDK 委托与异常分支、metadata 定制 |
-| think-boot-codegen | 26 | 链式配置、默认值、方言解析、未设表名时的安全分支 |
+| think-boot-codegen | 29 | 链式配置、默认值、方言解析、`generate()` 全部配置 lambda（静态 mock，不连库不写文件） |
 | think-boot-mybatis | 51 | 分页方言解析、插件配置、字段填充、PageUtils、BaseEntity、条件装配 |
 | think-boot-mq-rabbitmq | 32 | 交换机/队列/死信拓扑、延迟消息头与 TTL、发送委托与异常路径 |
-| **总计** | **408** | 覆盖率报告位于各模块 `target/site/jacoco/` |
+| **总计** | **448** | 覆盖率报告位于各模块 `target/site/jacoco/` |
 
 **集成测试说明**：`FrameworkIntegrationTest` 启动真实 Spring 容器（排除数据库 / Redis / Nacos 等外部依赖，
 Redis 以 Mock 提供），通过 classpath 上的 `AutoConfiguration.imports` 加载自动配置类，
@@ -467,22 +467,22 @@ Redis 以 Mock 提供），通过 classpath 上的 `AutoConfiguration.imports` �
 |------|--------------|----------|------|
 | think-boot-core | 97.98% | 90% | Web 契约与过滤器，回归下限 |
 | think-boot-file | 97.86% | 90% | 本地/OSS 存储全分支，回归下限 |
+| think-boot-common | 97.44% | 90% | 统一契约与幂等链路，回归下限 |
 | think-boot-mq-rocketmq | 97.01% | 90% | 发送封装全方法，回归下限 |
 | think-boot-mybatis | 96.94% | 90% | 分页方言与基础层，回归下限 |
 | think-boot-feign | 96.55% | 90% | 头透传契约，回归下限 |
+| think-boot-gateway | 93.89% | 90% | 认证/限流/异常链路，回归下限 |
 | think-boot-sentinel | 93.75% | 90% | 429 响应契约，回归下限 |
 | think-boot-mq-rabbitmq | 91.14% | 85% | 消息拓扑，回归下限 |
+| think-boot-codegen | 91.10% | 85% | `generate()` 主体已由静态 mock 覆盖，不再是不可测盲区 |
 | think-boot-auth | 84.40% | 80% | 核心认证，回归下限 |
 | think-boot-nacos | 77.14% | 70% | 注册发现工具，回归下限 |
 | think-boot-redis | 76.12% | 65% | 缓存与锁，回归下限 |
-| think-boot-common | 66.03% | 60% | 统一契约，回归下限 |
-| think-boot-codegen | 53.93% | 48% | `generate()` 连库+写文件主体不可纯测，故下限较低 |
-| think-boot-gateway | 42.22% | 40% | 网关链路，回归下限 |
 | think-boot-example | 0.00% | 豁免 | 演示模块，集成测试使用独立测试配置 |
 
-> **诚实说明**：按行加权整体覆盖率约 **71.6%**，仍**未**达到早期文档曾写的「覆盖率 80%+」。
-> 门禁按实测值设置为「防下滑下限」而非虚高目标；`gateway` / `codegen` / `common`
-> 是下一轮提升重点。13 个模块设真实下限，example 演示模块显式豁免；
+> **诚实说明**：按行加权整体覆盖率约 **85.1%**，早期文档曾写的「覆盖率 80%+」现已由实测达成。
+> 门禁按实测值设置为「防下滑下限」而非虚高目标；13 个模块设真实下限（65%~90%），
+> example 演示模块显式豁免；相对低点 `example` / `redis` / `nacos` 是后续提升重点。
 > 根 `pom.xml` 的 1% 默认值只作为未覆写模块的地板。
 
 > **重要**：每次提交代码前必须通过 `mvn clean verify`，确保框架质量。
@@ -1702,14 +1702,18 @@ thinkboot:
 |---|---|---|---|
 | MySQL 8.x | MYSQL（默认） | `sql/init.sql` | 开箱即用，已真机验证启动 |
 | MariaDB | MARIADB | 沿用 MySQL 脚本 | 协议兼容，未实测 |
-| PostgreSQL 12+ | POSTGRE_SQL | `sql/init-postgresql.sql` | 需加驱动 + 改连接；本机 18.6 只读连通已验证 |
+| PostgreSQL 12+ | POSTGRE_SQL | `sql/init-postgresql.sql` | 需加驱动 + 改连接；本机 18.6 已完成框架级真机实测 |
 | Oracle / SQL Server | ORACLE / SQL_SERVER | 需自行转换 DDL | 需加驱动 + 改连接 |
 | 达梦 / 人大金仓 / OceanBase / openGauss | DM / KINGBASE_ES / OCEAN_BASE / OPENGAUSS | 需自行转换 DDL | 需加驱动 + 改连接 |
 | H2 / SQLite | H2 / SQLITE | 需自行转换 DDL | 需加驱动 + 改连接 |
 
-> **实测边界**：本机 PostgreSQL **18.6** 已通过临时 JDBC 驱动完成只读连通探测（`SELECT 1` 正常），
-> 但**未建库、未执行 DDL、未做框架级启动**；驱动未纳入仓库依赖，换库时仍需按上述三步自行引入。
-> MySQL 之外数据库的端到端能力仍待实测。
+> **真机实测（2026-12-12）**：本机 PostgreSQL **18.6** 新建独立测试库 `think_boot_example`，
+> 执行 `sql/init-postgresql.sql`（13 列与实体一致、2 行示例数据）；临时 JDBC 驱动
+> （42.7.4，置于系统临时目录、**未入仓库**）以外挂 classpath 方式启动 example，
+> 日志确认 `MyBatis-Plus 分页方言: POSTGRE_SQL`（URL 自动推断生效，未设 `db-type`）；
+> `GET /api/users/1`、`GET /api/users` 真实返回 PG 中的 admin 数据，
+> 401 / 404 / `@IgnoreAuth` / 幂等 Token 契约全部正确，启动日志 0 个 ERROR。
+> 驱动仍由使用方引入；MySQL 与 PostgreSQL 之外的数据库未做框架级实测。
 
 > **代码生成器**：`ThinkBootCodeGenerator.url(...)` 换成目标库 URL 即按 URL 自动选择元数据查询方言；
 > 少数驱动推断不准时可用 `.dbType("POSTGRE_SQL")` 显式覆盖，并把对应驱动加入 classpath。

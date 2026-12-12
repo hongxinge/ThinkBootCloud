@@ -17,7 +17,7 @@
 
     <!-- 覆盖率回归下限：实测 42.22%，留约 2 个百分点余量；低于该值 mvn verify 失败 -->
     <properties>
-        <jacoco.min.line.coverage>0.40</jacoco.min.line.coverage>
+        <jacoco.min.line.coverage>0.85</jacoco.min.line.coverage>
     </properties>
 
     <dependencies>
