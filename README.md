@@ -1,5 +1,7 @@
 # ThinkBootCloud
 
+> 📖 **官网文档**：[https://think.hongxinge.com/](https://think.hongxinge.com/)
+
 > 🚀 轻量级微服务开发框架，专为C端客户端场景设计
 
 **技术栈**: Spring Boot 3.2.5 | Spring Cloud 2023.0.1 | Spring Cloud Alibaba 2023.0.1.0 | Java 17 | RabbitMQ | RocketMQ
