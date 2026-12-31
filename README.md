@@ -4,13 +4,14 @@
 
 > 🚀 轻量级微服务开发框架，专为C端客户端场景设计
 
-**技术栈**: Spring Boot 4.0.11 | Spring Cloud 2025.1.6 | Spring Cloud Alibaba 2025.1.0.0 | Java 17 | RabbitMQ | RocketMQ
+**技术栈**: Spring Boot 4.0.11 | Spring Cloud 2025.1.6 | Spring Cloud Alibaba 2025.1.0.0 | Java 21 | RabbitMQ | RocketMQ
 
 **开源协议**: [MIT](LICENSE) | 完全免费 | 可自由商用
 
 > **版本分支**：当前分支 `springboot4` 维护 **Spring Boot 4** 版本线；`main` 分支继续维护 **Spring Boot 3（3.2.5）** 版本线，两分支并行迭代。
 > 当前组合均为已发布正式版：`Spring Boot 4.0.11 + Spring Cloud 2025.1.6 + Spring Cloud Alibaba 2025.1.0.0`。
 > 说明：Boot 4.2.1 对应的 Spring Cloud 2026.0.1 已发布，但 Spring Cloud Alibaba 2026.0.0.0（配套 Boot 4.2.x）截至 2026-12-31 尚未发布到 Maven Central，因此先以全 GA 的 4.0.x 组合为准，待 SCA 2026.0.0.0 正式版发布后再升级至 4.2.1。
+> **Java 版本**：`springboot4` 分支以 **Java 21** 为目标（编译使用 `release 21`），`main` 分支保持 **Java 17**。框架代码未使用 Java 21 专属 API；使用方若需在 JDK 17 上运行该版本线，覆盖 `<java.version>17</java.version>` 重新编译即可。
 
 ---
 
@@ -126,7 +127,7 @@ think-boot-cloud/
 
 ### 环境要求
 
-- JDK 17（多 JDK 环境请显式设置 `JAVA_HOME`，避免 Maven 默认使用更高版本）
+- JDK 21（`springboot4` 版本线要求；`main` 版本线 JDK 17 即可。多 JDK 环境请显式设置 `JAVA_HOME`，例如 `JAVA_HOME=D:/JavaSdk/jdk-21 mvn clean verify`）
 - Maven 3.6+
 - 编译器需开启 `-parameters`（以本框架为父 POM 时已默认配置）。否则 Spring MVC 无法反射读取
   `@RequestParam` / `@PathVariable` 的参数名，简写注解的接口会返回 500

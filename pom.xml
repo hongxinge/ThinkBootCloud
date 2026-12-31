@@ -29,10 +29,10 @@
     </modules>
 
     <properties>
-        <java.version>17</java.version>
+        <!-- springboot4 版本线：以 Java 21 为目标（main 版本线保持 Java 17） -->
+        <java.version>21</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <maven.compiler.source>17</maven.compiler.source>
-        <maven.compiler.target>17</maven.compiler.target>
+        <maven.compiler.release>${java.version}</maven.compiler.release>
         
         <spring-boot.version>4.0.11</spring-boot.version>
         <spring-cloud.version>2025.1.6</spring-cloud.version>
@@ -267,8 +267,9 @@
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>${maven-compiler-plugin.version}</version>
                 <configuration>
-                    <source>${java.version}</source>
-                    <target>${java.version}</target>
+                    <!-- 使用 release 参数而非 source/target：既锁定目标字节码版本，也限制只能调用该版本 Java API，
+                         避免误用高版本 API 导致使用方降级编译失败 -->
+                    <release>${java.version}</release>
                     <encoding>${project.build.sourceEncoding}</encoding>
                     <!-- Spring MVC 需要 -parameters 才能反射读取 @RequestParam/@PathVariable 的参数名。
                          本工程未继承 spring-boot-starter-parent，必须显式开启，否则使用方简写注解时接口会 500 -->
