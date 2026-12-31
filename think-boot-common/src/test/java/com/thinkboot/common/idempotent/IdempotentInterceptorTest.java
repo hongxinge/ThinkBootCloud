@@ -1,6 +1,6 @@
 package com.thinkboot.common.idempotent;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.thinkboot.common.exception.BusinessException;
 import com.thinkboot.common.result.R;
 import org.junit.jupiter.api.BeforeEach;
@@ -40,7 +40,7 @@ class IdempotentInterceptorTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        interceptor = new IdempotentInterceptor(template, new ObjectMapper());
+        interceptor = new IdempotentInterceptor(template, new JsonMapper());
         annotated = new HandlerMethod(new Controller(),
                 Controller.class.getMethod("annotated"));
         plain = new HandlerMethod(new Controller(), Controller.class.getMethod("plain"));
@@ -68,7 +68,7 @@ class IdempotentInterceptorTest {
 
         assertThat(response.getStatus()).isEqualTo(400);
         assertThat(response.getContentType()).isEqualTo("application/json;charset=UTF-8");
-        R<?> body = new ObjectMapper().readValue(response.getContentAsString(), R.class);
+        R<?> body = new JsonMapper().readValue(response.getContentAsString(), R.class);
         assertThat(body.getCode()).isEqualTo(400);
         assertThat(body.getMessage()).isEqualTo("缺少幂等性 Token");
     }

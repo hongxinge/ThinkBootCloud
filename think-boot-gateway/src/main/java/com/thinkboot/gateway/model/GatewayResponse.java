@@ -1,7 +1,7 @@
 package com.thinkboot.gateway.model;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
 import lombok.Data;
 
 @Data
@@ -11,7 +11,7 @@ public class GatewayResponse<T> {
     private T data;
     private long timestamp;
 
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final JsonMapper MAPPER = JsonMapper.builder().build();
 
     public static <T> GatewayResponse<T> success(T data) {
         GatewayResponse<T> response = new GatewayResponse<>();
@@ -41,7 +41,7 @@ public class GatewayResponse<T> {
     public String toJson() {
         try {
             return MAPPER.writeValueAsString(this);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             return "{\"code\":500,\"message\":\"serialization error\"}";
         }
     }

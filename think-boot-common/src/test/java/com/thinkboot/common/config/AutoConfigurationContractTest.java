@@ -1,6 +1,6 @@
 package com.thinkboot.common.config;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.thinkboot.common.exception.GlobalExceptionHandler;
 import com.thinkboot.common.idempotent.IdempotentConfig;
 import com.thinkboot.common.idempotent.IdempotentController;
@@ -19,7 +19,7 @@ class AutoConfigurationContractTest {
             .withUserConfiguration(ThinkBootCommonAutoConfiguration.class)
             .withPropertyValues("thinkboot.core.idempotent-token-ttl=300")
             .withBean(StringRedisTemplate.class, () -> mock(StringRedisTemplate.class))
-            .withBean(ObjectMapper.class, ObjectMapper::new);
+            .withBean(JsonMapper.class, JsonMapper::new);
 
     @Test
     @DisplayName("不依赖使用方主类包位置即可注册全局异常、幂等端点与拦截器配置")

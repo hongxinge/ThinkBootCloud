@@ -1,6 +1,6 @@
 package com.thinkboot.gateway.handler;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -21,7 +21,7 @@ class GlobalErrorHandlerTest {
 
     @BeforeEach
     void setUp() {
-        handler = new GlobalErrorHandler(new ObjectMapper());
+        handler = new GlobalErrorHandler(new JsonMapper());
     }
 
     @Test

@@ -1,10 +1,10 @@
 package com.thinkboot.sentinel.config;
 
-import com.alibaba.csp.sentinel.adapter.spring.webmvc.callback.BlockExceptionHandler;
+import com.alibaba.csp.sentinel.adapter.spring.webmvc_v6x.callback.BlockExceptionHandler;
 import com.alibaba.csp.sentinel.slots.block.BlockException;
 import com.alibaba.csp.sentinel.slots.block.degrade.DegradeException;
 import com.alibaba.csp.sentinel.slots.block.flow.FlowException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -18,11 +18,11 @@ import java.util.Map;
 @ConditionalOnProperty(prefix = "thinkboot.sentinel", name = "enabled", havingValue = "true", matchIfMissing = true)
 public class SentinelConfig {
 
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final JsonMapper MAPPER = JsonMapper.builder().build();
 
     @Bean
     public BlockExceptionHandler thinkBootBlockExceptionHandler() {
-        return (HttpServletRequest request, HttpServletResponse response, BlockException e) -> {
+        return (HttpServletRequest request, HttpServletResponse response, String resourceName, BlockException e) -> {
             response.setStatus(429);
             response.setContentType("application/json;charset=UTF-8");
 

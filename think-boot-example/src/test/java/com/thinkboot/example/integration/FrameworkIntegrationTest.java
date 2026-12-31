@@ -12,9 +12,9 @@ import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -67,12 +67,12 @@ class FrameworkIntegrationTest {
     @SpringBootConfiguration
     @EnableAutoConfiguration(excludeName = {
             // 外部中间件：本测试不启动数据库、连接池、MyBatis 与 Redisson
-            "org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration",
-            "org.springframework.boot.autoconfigure.jdbc.DataSourceTransactionManagerAutoConfiguration",
-            "com.alibaba.druid.spring.boot3.autoconfigure.DruidDataSourceAutoConfigure",
+            "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration",
+            "org.springframework.boot.jdbc.autoconfigure.DataSourceTransactionManagerAutoConfiguration",
+            "com.alibaba.druid.spring.boot4.autoconfigure.DruidDataSourceAutoConfigure",
             "com.baomidou.mybatisplus.autoconfigure.MybatisPlusAutoConfiguration",
-            "org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration",
-            "org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration",
+            "org.springframework.boot.data.redis.autoconfigure.DataRedisAutoConfiguration",
+            "org.springframework.boot.data.redis.autoconfigure.DataRedisRepositoriesAutoConfiguration",
             "com.thinkboot.redis.config.ThinkBootRedisAutoConfiguration"
     })
     @Import(IntegrationTestController.class)
@@ -89,7 +89,7 @@ class FrameworkIntegrationTest {
     private JwtUtils jwtUtils;
 
     /** 替代真实 Redis，仅用于验证幂等键的写入与原子删除行为。 */
-    @MockBean
+    @MockitoBean
     private StringRedisTemplate stringRedisTemplate;
 
     @Test

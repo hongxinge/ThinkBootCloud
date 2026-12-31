@@ -1,7 +1,7 @@
 package com.thinkboot.gateway.filter;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
 import com.thinkboot.gateway.config.GatewayProperties;
 import com.thinkboot.gateway.model.GatewayResponse;
 import io.jsonwebtoken.Claims;
@@ -48,14 +48,14 @@ public class AuthGlobalFilter implements GlobalFilter, Ordered {
     private final GatewayProperties gatewayProperties;
     private final ReactiveStringRedisTemplate redisTemplate;
     private final AntPathMatcher pathMatcher;
-    private final ObjectMapper objectMapper;
+    private final JsonMapper objectMapper;
 
     public AuthGlobalFilter(GatewayProperties gatewayProperties,
                             ReactiveStringRedisTemplate redisTemplate) {
         this.gatewayProperties = gatewayProperties;
         this.redisTemplate = redisTemplate;
         this.pathMatcher = new AntPathMatcher();
-        this.objectMapper = new ObjectMapper();
+        this.objectMapper = JsonMapper.builder().build();
     }
 
     @Override
@@ -155,7 +155,7 @@ public class AuthGlobalFilter implements GlobalFilter, Ordered {
             byte[] bytes = objectMapper.writeValueAsBytes(errorResponse);
             DataBuffer buffer = response.bufferFactory().wrap(bytes);
             return response.writeWith(Mono.just(buffer));
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             return response.setComplete();
         }
     }

@@ -1,18 +1,15 @@
 package com.thinkboot.core.config;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.converter.HttpMessageConverter;
-import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -24,11 +21,16 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 @DisplayName("Web MVC 配置测试")
 class WebMvcConfigTest {
 
+    private JsonMapper createMapper() {
+        JsonMapper.Builder builder = JsonMapper.builder();
+        new WebMvcConfig(new CoreProperties()).thinkBootJsonMapperCustomizer().customize(builder);
+        return builder.build();
+    }
+
     @Test
     @DisplayName("日期序列化与反序列化使用统一格式")
     void serializesJavaTimeWithFrameworkPattern() throws Exception {
-        ObjectMapper mapper = new WebMvcConfig(new CoreProperties())
-                .mappingJackson2HttpMessageConverter().getObjectMapper();
+        JsonMapper mapper = createMapper();
 
         assertThat(mapper.writeValueAsString(LocalDateTime.of(2026, 1, 2, 3, 4, 5)))
                 .isEqualTo("\"2026-01-02 03:04:05\"");
@@ -46,8 +48,7 @@ class WebMvcConfigTest {
     @Test
     @DisplayName("null 字段不序列化，未知字段不报错")
     void appliesNonNullAndIgnoresUnknownProperties() throws Exception {
-        ObjectMapper mapper = new WebMvcConfig(new CoreProperties())
-                .mappingJackson2HttpMessageConverter().getObjectMapper();
+        JsonMapper mapper = createMapper();
 
         assertThat(mapper.writeValueAsString(new Dto())).isEqualTo("{\"a\":\"x\"}");
         Dto dto = assertDoesNotThrow(() ->
@@ -56,17 +57,13 @@ class WebMvcConfigTest {
     }
 
     @Test
-    @DisplayName("消息转换器注册自建的 Jackson 转换器，时间模块可用")
-    void registersJacksonConverterAndTimeModule() {
+    @DisplayName("自定义 JsonMapper 定制器可用，时间模块非空")
+    void registersJsonMapperCustomizerAndTimeModule() {
         WebMvcConfig config = new WebMvcConfig(new CoreProperties());
-        List<HttpMessageConverter<?>> converters = new ArrayList<>();
-        config.configureMessageConverters(converters);
-
-        assertThat(converters).hasSize(1);
-        assertThat(converters.get(0)).isInstanceOf(MappingJackson2HttpMessageConverter.class);
+        assertNotNull(config.thinkBootJsonMapperCustomizer());
         assertNotNull(config.timeModule());
-        assertThat(config.mappingJackson2HttpMessageConverter())
-                .isNotSameAs(config.mappingJackson2HttpMessageConverter());
+        assertThat(createMapper().writeValueAsString(LocalDateTime.of(2026, 1, 2, 3, 4, 5)))
+                .isEqualTo("\"2026-01-02 03:04:05\"");
     }
 
     @Test

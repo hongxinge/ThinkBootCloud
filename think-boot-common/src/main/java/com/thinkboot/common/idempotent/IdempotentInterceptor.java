@@ -1,6 +1,6 @@
 package com.thinkboot.common.idempotent;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.thinkboot.common.exception.BusinessException;
 import com.thinkboot.common.result.R;
 import jakarta.servlet.http.HttpServletRequest;
@@ -18,9 +18,9 @@ public class IdempotentInterceptor implements HandlerInterceptor {
     private static final String ATTR_ANNOTATION = IdempotentInterceptor.class.getName() + ".annotation";
 
     private final StringRedisTemplate stringRedisTemplate;
-    private final ObjectMapper objectMapper;
+    private final JsonMapper objectMapper;
 
-    public IdempotentInterceptor(StringRedisTemplate stringRedisTemplate, ObjectMapper objectMapper) {
+    public IdempotentInterceptor(StringRedisTemplate stringRedisTemplate, JsonMapper objectMapper) {
         this.stringRedisTemplate = stringRedisTemplate;
         this.objectMapper = objectMapper;
     }

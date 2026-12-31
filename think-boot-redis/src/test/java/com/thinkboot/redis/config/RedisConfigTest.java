@@ -3,7 +3,7 @@ package com.thinkboot.redis.config;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.core.RedisTemplate;
-import org.springframework.data.redis.serializer.Jackson2JsonRedisSerializer;
+import org.springframework.data.redis.serializer.GenericJacksonJsonRedisSerializer;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -35,12 +35,12 @@ class RedisConfigTest {
     }
 
     @Test
-    void redisTemplate_value与hashValue使用Jackson2JsonRedisSerializer() {
+    void redisTemplate_value与hashValue使用Jackson3JsonRedisSerializer() {
         RedisTemplate<String, Object> template =
                 new RedisConfig().redisTemplate(mock(RedisConnectionFactory.class));
 
-        assertThat(template.getValueSerializer()).isInstanceOf(Jackson2JsonRedisSerializer.class);
-        assertThat(template.getHashValueSerializer()).isInstanceOf(Jackson2JsonRedisSerializer.class);
+        assertThat(template.getValueSerializer()).isInstanceOf(GenericJacksonJsonRedisSerializer.class);
+        assertThat(template.getHashValueSerializer()).isInstanceOf(GenericJacksonJsonRedisSerializer.class);
     }
 
     // 说明：RedisConfig 内部的 createJacksonSerializer() 为 private，仅通过

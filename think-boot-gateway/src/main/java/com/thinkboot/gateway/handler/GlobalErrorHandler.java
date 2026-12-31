@@ -1,9 +1,9 @@
 package com.thinkboot.gateway.handler;
 
 import com.thinkboot.gateway.model.GatewayResponse;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.boot.web.reactive.error.ErrorWebExceptionHandler;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
+import org.springframework.boot.webflux.error.ErrorWebExceptionHandler;
 import org.springframework.core.annotation.Order;
 import org.springframework.core.io.buffer.DataBuffer;
 import org.springframework.http.HttpStatus;
@@ -18,9 +18,9 @@ import reactor.core.publisher.Mono;
 @Order(-1)
 public class GlobalErrorHandler implements ErrorWebExceptionHandler {
 
-    private final ObjectMapper objectMapper;
+    private final JsonMapper objectMapper;
 
-    public GlobalErrorHandler(ObjectMapper objectMapper) {
+    public GlobalErrorHandler(JsonMapper objectMapper) {
         this.objectMapper = objectMapper;
     }
 
@@ -52,7 +52,7 @@ public class GlobalErrorHandler implements ErrorWebExceptionHandler {
             byte[] bytes = objectMapper.writeValueAsBytes(errorResponse);
             DataBuffer buffer = response.bufferFactory().wrap(bytes);
             return response.writeWith(Mono.just(buffer));
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             return response.setComplete();
         }
     }

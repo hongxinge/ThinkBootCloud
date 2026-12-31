@@ -8,7 +8,7 @@ import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.rabbit.connection.ConnectionFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
-import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
+import org.springframework.amqp.support.converter.JacksonJsonMessageConverter;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -32,7 +32,7 @@ class RabbitMQConfigTest {
     void messageConverterIsJackson2Json() {
         MessageConverter converter = config.messageConverter();
 
-        assertThat(converter).isInstanceOf(Jackson2JsonMessageConverter.class);
+        assertThat(converter).isInstanceOf(JacksonJsonMessageConverter.class);
         // 每次调用都返回新的实例（无状态，可安全暴露为 @Bean）
         assertThat(config.messageConverter()).isNotSameAs(converter);
     }
@@ -44,7 +44,7 @@ class RabbitMQConfigTest {
         RabbitTemplate template = config.rabbitTemplate(connectionFactory);
 
         assertThat(template).isNotNull();
-        assertThat(template.getMessageConverter()).isInstanceOf(Jackson2JsonMessageConverter.class);
+        assertThat(template.getMessageConverter()).isInstanceOf(JacksonJsonMessageConverter.class);
         assertThat(template.getConnectionFactory()).isSameAs(connectionFactory);
     }
 

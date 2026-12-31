@@ -49,7 +49,7 @@ class CorsResponseHeaderFilterTest {
 
         filter.filter(exchange, chain).block();
 
-        assertThat(exchange.getResponse().getHeaders()).isEmpty();
+        assertThat(exchange.getResponse().getHeaders().headerSet()).isEmpty();
     }
 
     @Test

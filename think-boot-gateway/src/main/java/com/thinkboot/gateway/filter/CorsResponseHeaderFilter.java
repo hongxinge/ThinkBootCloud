@@ -42,7 +42,7 @@ public class CorsResponseHeaderFilter implements GlobalFilter, Ordered {
     }
 
     private void deduplicateHeader(HttpHeaders headers, String headerName) {
-        if (headers.containsKey(headerName)) {
+        if (headers.containsHeader(headerName)) {
             headers.put(headerName, new ArrayList<>(headers.get(headerName)));
         }
     }

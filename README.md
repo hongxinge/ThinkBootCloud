@@ -4,15 +4,19 @@
 
 > 🚀 轻量级微服务开发框架，专为C端客户端场景设计
 
-**技术栈**: Spring Boot 3.2.5 | Spring Cloud 2023.0.1 | Spring Cloud Alibaba 2023.0.1.0 | Java 17 | RabbitMQ | RocketMQ
+**技术栈**: Spring Boot 4.0.11 | Spring Cloud 2025.1.6 | Spring Cloud Alibaba 2025.1.0.0 | Java 17 | RabbitMQ | RocketMQ
 
 **开源协议**: [MIT](LICENSE) | 完全免费 | 可自由商用
+
+> **版本分支**：当前分支 `springboot4` 维护 **Spring Boot 4** 版本线；`main` 分支继续维护 **Spring Boot 3（3.2.5）** 版本线，两分支并行迭代。
+> 当前组合均为已发布正式版：`Spring Boot 4.0.11 + Spring Cloud 2025.1.6 + Spring Cloud Alibaba 2025.1.0.0`。
+> 说明：Boot 4.2.1 对应的 Spring Cloud 2026.0.1 已发布，但 Spring Cloud Alibaba 2026.0.0.0（配套 Boot 4.2.x）截至 2026-12-31 尚未发布到 Maven Central，因此先以全 GA 的 4.0.x 组合为准，待 SCA 2026.0.0.0 正式版发布后再升级至 4.2.1。
 
 ---
 
 ## 📖 项目简介
 
-ThinkBootCloud 是一款基于 Spring Cloud Alibaba + Spring Boot 3 的轻量级微服务开发框架。
+ThinkBootCloud 是一款基于 Spring Cloud Alibaba + Spring Boot 4 的轻量级微服务开发框架。
 
 与若依等后台管理系统不同，本框架**专注于C端客户端场景**（移动端App、Web前端、小程序等），去除了复杂的角色权限体系，仅保留基础的 Token 验证，让开发者能够**开箱即用，快速开发业务逻辑**。
 
@@ -48,20 +52,28 @@ ThinkBootCloud 是一款基于 Spring Cloud Alibaba + Spring Boot 3 的轻量级
 
 | 组件 | 版本 | 说明 |
 |------|------|------|
-| Spring Boot | 3.2.5 | 核心框架 |
-| Spring Cloud | 2023.0.1 | 微服务框架 |
-| Spring Cloud Alibaba | 2023.0.1.0 | 阿里微服务组件 |
-| Nacos | 2.x | 注册中心 + 配置中心 |
-| MyBatis-Plus | 3.5.6 | ORM框架 |
-| Redis (Redisson) | 3.27.2 | 缓存 + 分布式锁 |
+| Spring Boot | 4.0.11 | 核心框架（Boot 4 版本线） |
+| Spring Cloud | 2025.1.6 | 微服务框架 |
+| Spring Cloud Alibaba | 2025.1.0.0 | 阿里微服务组件 |
+| Nacos | 3.x（客户端 3.1.1） | 注册中心 + 配置中心 |
+| MyBatis-Plus | 3.5.19 | ORM框架（`mybatis-plus-spring-boot4-starter`） |
+| Redis (Redisson) | 4.5.0 | 缓存 + 分布式锁 |
 | RabbitMQ | 3.12.x | 消息队列 |
 | RocketMQ | 5.3.x | 消息队列 |
 | JWT (JJWT) | 0.12.5 | Token认证 |
-| OpenFeign | 4.1.x | 服务间通信 |
-| Sentinel | 2023.0.1.0 | 限流熔断 |
-| Gateway | 4.1.x | API网关 |
-| Druid | 1.2.21 | 数据库连接池 |
-| Knife4j | 4.4.0 | API文档 |
+| OpenFeign | 5.1.x | 服务间通信 |
+| Sentinel | 1.8.9 | 限流熔断 |
+| Gateway | 5.1.x | API网关（`spring-cloud-starter-gateway-server-webflux`） |
+| Druid | 1.2.28 | 数据库连接池（`druid-spring-boot-4-starter`） |
+| Knife4j | 5.0.0 | API文档（`knife4j-openapi3-boot4-spring-boot-starter`） |
+
+> **Spring Boot 4 主要适配点**：
+> - JSON 默认迁移到 Jackson 3（`tools.jackson`），MVC 统一序列化通过 `JsonMapperBuilderCustomizer` 定制 Boot 自动装配的 `JsonMapper`
+> - MyBatis-Plus 3.5.19 起 starter 不再传递 `mybatis-plus-extension` / `mybatis-plus-jsqlparser`，框架已显式引入；`IService` / `ServiceImpl` 包名迁至 `com.baomidou.mybatisplus.spring.service`
+> - 网关坐标更名为 `spring-cloud-starter-gateway-server-webflux`；Sentinel 限流处理器使用 `webmvc_v6x` 适配包
+> - Redis 序列化改用 Spring Data Redis 4 的 `GenericJacksonJsonRedisSerializer`；缓存自动配置拆分为独立模块，`think-boot-redis` 显式引入 `spring-boot-starter-cache`（保证 `@EnableCaching` 可创建 `CacheManager`）；RabbitMQ 使用 `JacksonJsonMessageConverter`
+> - Spring Framework 7：`HttpHeaders#containsKey` → `containsHeader`、`MappedInterceptor#getPathPatterns` → `getIncludePathPatterns`、`ErrorWebExceptionHandler` 包路径调整
+> - 测试：`spring-boot-webmvc-test` 提供 `@AutoConfigureMockMvc`，`@MockBean` 替换为 `@MockitoBean`
 
 ---
 
@@ -797,7 +809,7 @@ public R<User> handleBlock(Long id, BlockException ex) {
 
 #### 配置说明
 
-框架使用 **Spring Boot 3 原生 `spring.data.redis.*` 配置**（旧版 `spring.redis.*` 已废弃），开发者无需学习新的配置方式：
+框架使用 **Spring Boot 4 原生 `spring.data.redis.*` 配置**（旧版 `spring.redis.*` 已废弃），开发者无需学习新的配置方式：
 
 ```yaml
 spring:
@@ -1619,7 +1631,7 @@ knife4j:
 
 # ThinkBoot 框架配置（v1.0.0：与代码实现一致）
 spring:
-  # Redis 基础配置：Spring Boot 3 原生前缀
+  # Redis 基础配置：Spring Boot 4 原生前缀
   data:
     redis:
       host: localhost
@@ -1725,7 +1737,7 @@ thinkboot:
 
 > **多数据源 / 读写分离**：框架**未内置** `dynamic-datasource` 依赖，也没有 `@DS` 的 Java 实现；
 > `datasource-examples/` 下只有参考配置，需使用方自行引入
-> `dynamic-datasource-spring-boot3-starter:4.3.0` 并配置路由。
+> `dynamic-datasource-spring-boot4-starter:4.6.0` 并配置路由。
 >
 > **Oracle 等库的注意点**：示例里的 `spring.datasource.druid.validation-query: SELECT 1`
 > 在 Oracle 上不合法，需改为 `SELECT 1 FROM DUAL`。主键使用 `IdType.ASSIGN_ID` 由应用生成雪花 ID，
@@ -1765,8 +1777,8 @@ think-boot-example/src/main/resources/datasource-examples/
 ```xml
 <dependency>
     <groupId>com.baomidou</groupId>
-    <artifactId>dynamic-datasource-spring-boot3-starter</artifactId>
-    <version>4.3.0</version>
+    <artifactId>dynamic-datasource-spring-boot4-starter</artifactId>
+    <version>4.6.0</version>
 </dependency>
 ```
 

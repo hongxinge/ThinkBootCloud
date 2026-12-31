@@ -1,6 +1,6 @@
 package com.thinkboot.common.idempotent;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -22,7 +22,7 @@ class IdempotentConfigTest {
     @DisplayName("注册到 /** 且拦截器类型为 IdempotentInterceptor")
     void registersInterceptorOnAllPaths() {
         IdempotentConfig config = new IdempotentConfig(
-                mock(StringRedisTemplate.class), new ObjectMapper());
+                mock(StringRedisTemplate.class), new JsonMapper());
         InterceptorRegistry registry = new InterceptorRegistry();
 
         config.addInterceptors(registry);
@@ -33,7 +33,7 @@ class IdempotentConfigTest {
         assertThat(interceptors).hasSize(1);
         assertThat(interceptors.get(0)).isInstanceOf(MappedInterceptor.class);
         MappedInterceptor mapped = (MappedInterceptor) interceptors.get(0);
-        assertThat(mapped.getPathPatterns()).containsExactly("/**");
+        assertThat(mapped.getIncludePathPatterns()).containsExactly("/**");
         assertThat(mapped.getInterceptor()).isInstanceOf(IdempotentInterceptor.class);
     }
 

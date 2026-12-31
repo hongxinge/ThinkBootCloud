@@ -1,6 +1,6 @@
 package com.thinkboot.common.idempotent;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -12,9 +12,9 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 public class IdempotentConfig implements WebMvcConfigurer {
 
     private final StringRedisTemplate stringRedisTemplate;
-    private final ObjectMapper objectMapper;
+    private final JsonMapper objectMapper;
 
-    public IdempotentConfig(StringRedisTemplate stringRedisTemplate, ObjectMapper objectMapper) {
+    public IdempotentConfig(StringRedisTemplate stringRedisTemplate, JsonMapper objectMapper) {
         this.stringRedisTemplate = stringRedisTemplate;
         this.objectMapper = objectMapper;
     }
