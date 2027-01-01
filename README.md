@@ -8,10 +8,18 @@
 
 **开源协议**: [MIT](LICENSE) | 完全免费 | 可自由商用
 
-> **版本分支**：当前分支 `springboot4` 维护 **Spring Boot 4** 版本线；`main` 分支继续维护 **Spring Boot 3（3.2.5）** 版本线，两分支并行迭代。
+> **版本维护线**：项目同时维护 Spring Boot 3 与 Spring Boot 4 两条版本线：
+
+| 分支 | 版本线 | 基础框架 | 说明 |
+|------|--------|----------|------|
+| `main` | 3.x | Spring Boot 3.2.5（Java 17） | Spring Boot 3 维护线 |
+| `springboot4` | 4.x | Spring Boot 4.0.11（Java 21） | Spring Boot 4 维护线（当前分支） |
+
+两条版本线**独立迭代、分别发布与验证**；通用问题修复可同步到两条分支，框架级差异（starter / Jackson / 依赖坐标）只在对应分支处理。业务项目按所需 Spring Boot 版本选择对应分支与版本号。
+
 > 当前组合均为已发布正式版：`Spring Boot 4.0.11 + Spring Cloud 2025.1.6 + Spring Cloud Alibaba 2025.1.0.0`。
 > 说明：Boot 4.2.1 对应的 Spring Cloud 2026.0.1 已发布，但 Spring Cloud Alibaba 2026.0.0.0（配套 Boot 4.2.x）截至 2026-12-31 尚未发布到 Maven Central，因此先以全 GA 的 4.0.x 组合为准，待 SCA 2026.0.0.0 正式版发布后再升级至 4.2.1。
-> **Java 版本**：`springboot4` 分支以 **Java 21** 为目标（编译使用 `release 21`），`main` 分支保持 **Java 17**。框架代码未使用 Java 21 专属 API；使用方若需在 JDK 17 上运行该版本线，覆盖 `<java.version>17</java.version>` 重新编译即可。
+> **Java 版本**：`springboot4` 分支编译使用 `release 21`。框架代码未使用 Java 21 专属 API；使用方若需在 JDK 17 上运行该版本线，覆盖 `<java.version>17</java.version>` 重新编译即可。
 
 ---
 
