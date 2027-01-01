@@ -8,6 +8,15 @@
 
 **开源协议**: [MIT](LICENSE) | 完全免费 | 可自由商用
 
+> **版本维护线**：项目同时维护 Spring Boot 3 与 Spring Boot 4 两条版本线：
+
+| 分支 | 版本线 | 基础框架 | 说明 |
+|------|--------|----------|------|
+| `main` | 3.x | Spring Boot 3.2.5（Java 17） | Spring Boot 3 维护线（当前分支） |
+| `springboot4` | 4.x | Spring Boot 4.0.11（Java 21） | Spring Boot 4 维护线 |
+
+两条版本线**独立迭代、分别发布与验证**；通用问题修复可同步到两条分支，框架级差异（starter / Jackson / 依赖坐标）只在对应分支处理。业务项目按所需 Spring Boot 版本选择对应分支与版本号。
+
 ---
 
 ## 📖 项目简介
